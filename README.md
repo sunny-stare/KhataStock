@@ -1,0 +1,115 @@
+# KhataStock v0
+
+KhataStock is maintained in this standalone repository. Its v0 starts from
+the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
+records its source and license.
+
+When a shop sells on credit, the till, stock count, customer balance and
+invoice all need to agree. KhataStock brings those records together for one
+shop. It handles cash sales, recorded UPI payments, Khata credit, stock holds,
+dispatch, cancellations, settlements and printable GST invoices.
+
+[Run the demo](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [See the verification results](docs/results/README.md)
+
+![KhataStock checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/demo-checkout.png)
+
+*The demo checkout previews a ₹105 bill for the last sellable bag of rice.
+Two other bags are held for wholesale quotes.*
+
+## Run the isolated demo
+
+Use Node.js 22.14.0 and npm 10.9.2. Check with `node -v` and `npm -v`. In
+PowerShell, use `npm.cmd` if it blocks the npm script.
+
+```sh
+git clone https://github.com/sunny-stare/KhataStock.git
+cd KhataStock
+npm ci
+npm test
+npm run demo
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000), or use the loopback URL
+printed at startup if you set `PORT`. The demo starts with four fictional
+products and two fictional accounts. Stop it with Ctrl+C and restart it
+to reset the fixture. No secrets or inherited records are needed.
+
+## Walk through a Khata sale
+
+1. In **New Order (POS)**, add one **Demo rice**. Select **Demo Retail** under
+   Customer Account, **Khata (Customer Credit)** under Payment Mode and
+   **Pending Dispatch** under Fulfillment Status. Leave the coupon blank.
+   Check that the preview shows ₹100 subtotal, ₹5 GST and ₹105 total.
+2. Choose **Place Order & Commit Stock**. The first order is **1001**. The
+   rice row now shows two physical units, both reserved. Another sale of
+   the same rice should be rejected because there is no sellable stock.
+3. Open **Order History**, choose **Dispatch** for order 1001, and check that
+   the status becomes **Completed**. Open **Invoice** and check that the
+   issued invoice still shows 5% GST, ₹5 line GST and ₹105 total. Dispatch
+   leaves the original Khata charge in place.
+4. Open **Customer Khata (Credit)**. In the **Demo Retail** row, choose
+   **Settle**. Enter `50.05`, select **Cash** and choose **Record Payment
+   Settlement**. Check for a ₹50.05 receipt and a remaining balance of ₹54.95.
+5. In **Order History**, choose **Cancel** on order 1001. In the POS, check
+   that three physical units are back, with two reserved. In Khata, the
+   negative ₹50.05 balance represents customer credit. Cancellation
+   reverses the sale while retaining the recorded settlement.
+
+![Invoice 1001 for Demo Retail showing 5% line GST and a ₹105 total](docs/images/demo-invoice.png)
+
+*Order History reprints invoice 1001 with its saved line GST and billed total.*
+
+![Demo Retail settlement receipt for ₹50.05 cash and a remaining ₹54.95 balance](docs/images/demo-settlement.png)
+
+*The cash settlement leaves ₹54.95 due before cancellation.*
+
+## Architecture and evidence
+
+- [Current architecture](docs/architecture.svg) shows the Express routes,
+  checkout snapshot, legacy invoice fallback and JSON write boundary.
+- [Planned PostgreSQL architecture](docs/architecture-postgresql.svg) shows
+  the proposed transaction boundary and migration rehearsal.
+- [Evaluation and dataset attribution](docs/evaluation.md) explains the
+  synthetic fixture and provides an HTTP checklist. [Phase B results](docs/results/README.md)
+  contain the exact tested revision, runtime and raw outputs.
+- [Build roadmap and 12-point checklist](docs/roadmap.md#repository-quality-checklist)
+  track the repository evidence. The [v0 release](https://github.com/sunny-stare/KhataStock/releases/tag/v0)
+  is the starting point for development here. [ISC license](LICENSE) covers the code
+  and synthetic fixture as described in the attribution.
+
+Checkout applies coupon discounts before GST and stores the resulting line
+breakdown. Historical orders without a valid snapshot keep their billed
+totals and label or omit reconstructed line GST. Business dates use Kolkata
+time.
+
+## Limitations and recovery
+
+Use `npm run demo` on loopback with the built-in fictional records for
+screenshots, testing and evaluation. Keep real orders, credentials and the
+inherited database out of demos and artifacts. Staff authentication,
+payment-provider confirmation and transactional persistence are planned.
+
+| Failure | What you may see | Impact | Recovery |
+|---|---|---|---|
+| Interrupted JSON write | A write returns an error, the next read fails, or a sale is missing after restart. | The file may be incomplete, and the final operation may be missing or uncertain. | Stop writes. Preserve the affected file and the latest known-good backup. Validate the backup in a separate copy, reconcile receipts, inventory and Khata, then restore the verified copy before reopening. |
+| Duplicate submission | A timeout hides the result, or Order History or Khata shows two matching entries. | A sale can deduct stock and charge twice, or a settlement can be credited twice. | Check Order History and settlement receipts before retrying. After identifying an extra sale, cancel it once and check stock and balance. Reconcile duplicate settlements with the cashier and account records before correcting them. |
+| Simultaneous writers | Orders or stock updates disappear across processes, or two tills appear to sell the same last unit. | A later full-file rewrite can overwrite another process's updates. | Stop all writers, preserve the current file, and reconcile orders, stock and payments against receipts and backups. Resume with a single process after reconciliation. |
+| Missing line GST evidence | A legacy invoice labels line GST as reconstructed or shows dashes. | Original line GST cannot be verified from the saved order. Recorded billed totals are preserved. | Obtain the original invoice or accounting record and flag the order for accountant review. Keep the stored totals and provenance intact. |
+| Unverified UPI payment | A sale shows UPI or a receipt shows UPI with no provider confirmation. | The ledger records the chosen channel, while receipt of funds remains unverified. | Cross-check the official bank or payment-provider record before dispatch or reconciliation. If the confirmation is absent, keep the payment unresolved. |
+
+### Persistent mode and exports
+
+Both modes bind to loopback. Optionally copy `.env.example` to `.env` and
+set `PORT`. Existing environment variables take precedence. Run
+`npm run init:local` to create an empty local database. The initializer
+leaves an existing database intact. `npm start` uses and rewrites
+`data/db.json`, which is ignored by Git. Configure your shop details in
+`config.js` before issuing invoices. Back up existing data before use and keep
+persistent mode to one process in a trusted environment.
+
+Export is disabled by default. If you need a local export, generate a fresh
+token with at least 32 random bytes and set `KHATASTOCK_EXPORT_TOKEN` outside
+Git. Restart and send the token only in the `Authorization: Bearer <token>`
+header on `GET /api/admin/export`. Retire any previously deployed embedded
+key and rotate affected credentials. Keep exported records and tokens out of
+logs, screenshots and commits.

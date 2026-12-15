@@ -1,0 +1,17 @@
+{
+  "nextOrderId": 1001,
+  "nextSettlementId": 501,
+  "products": [
+    { "id": 1, "sku": "DEMO-01", "name": "Demo rice", "category": "Staples & Grains", "unit": "bag", "hsn": "1006", "price": 100, "stock": 3, "reserved": 2, "reorderLevel": 2 },
+    { "id": 2, "sku": "DEMO-02", "name": "Demo oil", "category": "Oils & Spices", "unit": "jar", "hsn": "1508", "price": 1120, "stock": 12, "reserved": 0, "reorderLevel": 3 },
+    { "id": 3, "sku": "DEMO-03", "name": "Demo butter", "category": "Dairy & Ghee", "unit": "box", "hsn": "0405", "price": 250, "stock": 9, "reserved": 0, "reorderLevel": 2 },
+    { "id": 4, "sku": "DEMO-04", "name": "Demo tea", "category": "Beverages & Packaged", "unit": "pack", "hsn": "0902", "price": 150, "stock": 20, "reserved": 0, "reorderLevel": 4 }
+  ],
+  "customers": [
+    { "id": 1, "name": "Demo Retail", "type": "Retail", "phone": "Demo", "gstin": "", "creditLimit": 200, "openingBalance": 0, "totalBilled": 0, "totalSettled": 0, "balance": 0 },
+    { "id": 2, "name": "Demo Wholesale", "type": "Wholesale", "phone": "Demo", "gstin": "", "creditLimit": 5000, "openingBalance": 0, "totalBilled": 0, "totalSettled": 0, "balance": 0 }
+  ],
+  "orders": [],
+  "settlements": [],
+  "auditLog": []
+}

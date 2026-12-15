@@ -1,0 +1,119 @@
+TAP version 13
+# Subtest: export is disabled without configuration
+ok 1 - export is disabled without configuration
+  ---
+  duration_ms: 140.64927
+  ...
+# HTTP_RESULT {"scenario":"unconfigured export","status":403}
+# Subtest: only a valid bearer token exports the isolated demo
+ok 2 - only a valid bearer token exports the isolated demo
+  ---
+  duration_ms: 132.919963
+  ...
+# HTTP_RESULT {"scenario":"configured export","missing":403,"query":403,"wrong":403,"valid":200}
+# Subtest: two fresh demo sessions reproduce the same sale, settlement and reversal
+ok 3 - two fresh demo sessions reproduce the same sale, settlement and reversal
+  ---
+  duration_ms: 315.070465
+  ...
+# HTTP_RESULT {"scenario":"Khata sale and reversal","session":1,"orderId":1001,"tax":5,"total":105,"settledBalance":54.95,"finalStock":1,"finalBalance":-50.05,"checkout":201,"dispatch":200,"repeatDispatch":409,"oversell":409,"invalidSettlement":400,"settlement":201,"cancel":200,"repeatCancel":400}
+# HTTP_RESULT {"scenario":"Khata sale and reversal","session":2,"orderId":1001,"tax":5,"total":105,"settledBalance":54.95,"finalStock":1,"finalBalance":-50.05,"checkout":201,"dispatch":200,"repeatDispatch":409,"oversell":409,"invalidSettlement":400,"settlement":201,"cancel":200,"repeatCancel":400}
+# Subtest: HTTP preview and checkout agree, and reprints survive GST and coupon changes
+ok 4 - HTTP preview and checkout agree, and reprints survive GST and coupon changes
+  ---
+  duration_ms: 55.892715
+  ...
+# HTTP_RESULT {"scenario":"preview and invoice reprint","checkout":{"subtotal":2240,"discount":150,"tax":104.5,"total":2194.5},"changedPreview":{"subtotal":2240,"discount":0,"tax":403.2,"total":2643.2},"original":200,"reprint":200,"identical":true,"missing":404,"legacy":200,"legacyLineGstOmitted":true}
+# Subtest: HTTP write failures leave demo state intact and retries apply each operation once
+ok 5 - HTTP write failures leave demo state intact and retries apply each operation once
+  ---
+  duration_ms: 22.622506
+  ...
+# HTTP_RESULT {"scenario":"failed write and retry","path":"/orders","failure":500,"retry":201,"stateUnchanged":true}
+# HTTP_RESULT {"scenario":"failed write and retry","path":"/orders/1001/dispatch","failure":500,"retry":200,"stateUnchanged":true}
+# HTTP_RESULT {"scenario":"failed write and retry","path":"/customers/1/settle","failure":500,"retry":201,"stateUnchanged":true}
+# HTTP_RESULT {"scenario":"failed write and retry","path":"/orders/1001/cancel","failure":500,"retry":200,"stateUnchanged":true}
+# Subtest: CURRENT BEHAVIOUR: invoice for \#1001-style 5% and 12% items without a coupon
+ok 6 - CURRENT BEHAVIOUR: invoice for \#1001-style 5% and 12% items without a coupon
+  ---
+  duration_ms: 1.849226
+  ...
+# Subtest: CURRENT BEHAVIOUR: invoice for \#1002-style SAVE10 order
+ok 7 - CURRENT BEHAVIOUR: invoice for \#1002-style SAVE10 order
+  ---
+  duration_ms: 0.430715
+  ...
+# Subtest: CURRENT BEHAVIOUR: invoice for \#1004-style SAVE10 on ₹2,240 applies the ₹150 cap
+ok 8 - CURRENT BEHAVIOUR: invoice for \#1004-style SAVE10 on ₹2,240 applies the ₹150 cap
+  ---
+  duration_ms: 0.242824
+  ...
+# Subtest: CURRENT BEHAVIOUR: invoice for \#1008-style all-18% order without a coupon
+ok 9 - CURRENT BEHAVIOUR: invoice for \#1008-style all-18% order without a coupon
+  ---
+  duration_ms: 0.169888
+  ...
+# Subtest: invoice uses the checkout HSN slab and capped SAVE10 discount before tax
+ok 10 - invoice uses the checkout HSN slab and capped SAVE10 discount before tax
+  ---
+  duration_ms: 0.338002
+  ...
+# Subtest: reprint preserves the saved checkout figures after coupon and GST rules change
+ok 11 - reprint preserves the saved checkout figures after coupon and GST rules change
+  ---
+  duration_ms: 17.289407
+  ...
+# Subtest: legacy invoice preserves billed totals and flags reconstructed GST when rules differ
+ok 12 - legacy invoice preserves billed totals and flags reconstructed GST when rules differ
+  ---
+  duration_ms: 0.57784
+  ...
+# Subtest: legacy invoice labels matching line GST as reconstructed
+ok 13 - legacy invoice labels matching line GST as reconstructed
+  ---
+  duration_ms: 0.436646
+  ...
+# Subtest: flat coupon shares add up to the billed discount and net amount
+ok 14 - flat coupon shares add up to the billed discount and net amount
+  ---
+  duration_ms: 1.787591
+  ...
+# Subtest: credit limit refusal leaves the account intact and excess settlement becomes credit
+ok 15 - credit limit refusal leaves the account intact and excess settlement becomes credit
+  ---
+  duration_ms: 25.242252
+  ...
+# Subtest: preview and checkout resolve stored prices and reject malformed lines
+ok 16 - preview and checkout resolve stored prices and reject malformed lines
+  ---
+  duration_ms: 0.592818
+  ...
+# Subtest: last sellable unit, duplicate demand, cancellation and Khata reversal
+ok 17 - last sellable unit, duplicate demand, cancellation and Khata reversal
+  ---
+  duration_ms: 0.852704
+  ...
+# Subtest: settlements add numeric paise and reject invalid input without mutation
+ok 18 - settlements add numeric paise and reject invalid input without mutation
+  ---
+  duration_ms: 0.844128
+  ...
+# Subtest: inclusive ranges and newest first across months and years
+ok 19 - inclusive ranges and newest first across months and years
+  ---
+  duration_ms: 2.10273
+  ...
+# Subtest: missing legacy line GST requires review even if the billed total matches
+ok 20 - missing legacy line GST requires review even if the billed total matches
+  ---
+  duration_ms: 0.763698
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 824.687876

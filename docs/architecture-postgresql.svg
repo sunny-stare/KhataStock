@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="573" viewBox="0 0 960 573" role="img" aria-labelledby="title desc">
+  <title id="title">KhataStock planned PostgreSQL architecture</title>
+  <desc id="desc">The milestone 2 target keeps Express and the domain rules, adds a repository and one checkout transaction, and migrates a verified copy of the JSON store into PostgreSQL.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#416078"/>
+    </marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#172b3c}
+      .title{font-size:32px;font-weight:700}.section{font-size:20px;font-weight:700}
+      .label{font-size:16px;font-weight:700}.body{font-size:15px;fill:#344c60}
+      .panel{fill:#fff;stroke:#b8ccda}.box{fill:#f0f6fb;stroke:#afc5d8}
+      .database{fill:#e6f5ef;stroke:#6aa693}
+      .arrow{fill:none;stroke:#416078;stroke-width:1.8;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="960" height="573" fill="#eef4f7"/>
+  <text x="28" y="46" class="title">KhataStock · planned PostgreSQL architecture</text>
+  <text x="28" y="73" class="body">Milestone 2 target · design only</text>
+
+  <rect x="28" y="96" width="904" height="256" rx="12" class="panel"/>
+  <text x="48" y="128" class="section">Checkout transaction and invoice reads</text>
+  <rect x="48" y="146" width="248" height="134" rx="8" class="box"/>
+  <text x="64" y="175" class="label">Browser → Express</text>
+  <text x="64" y="200" class="body">Preserve existing HTTP contracts</text>
+  <text x="64" y="224" class="body">Apply existing domain rules</text>
+  <text x="64" y="248" class="body">Read saved invoice figures</text>
+  <rect x="328" y="146" width="268" height="134" rx="8" class="box"/>
+  <text x="344" y="175" class="label">Repository boundary</text>
+  <text x="344" y="200" class="body">One checkout transaction</text>
+  <text x="344" y="224" class="body">Check and deduct stock safely</text>
+  <text x="344" y="248" class="body">Commit all changes or roll back</text>
+  <rect x="628" y="146" width="284" height="134" rx="8" class="database"/>
+  <text x="644" y="175" class="label">PostgreSQL</text>
+  <text x="644" y="200" class="body">Orders, stock and Khata entries</text>
+  <text x="644" y="224" class="body">Saved invoices and GST provenance</text>
+  <text x="644" y="248" class="body">Integer paise and constraints</text>
+  <path d="M296 211H328" class="arrow"/>
+  <path d="M596 211H628" class="arrow"/>
+  <text x="48" y="313" class="body">Follow-on work adds unique operation keys, inventory movements, an append-only journal and replay checks.</text>
+  <text x="48" y="336" class="body">Invoice reads keep the original charge and preserve the provenance of historical line GST.</text>
+
+  <rect x="28" y="371" width="904" height="173" rx="12" class="panel"/>
+  <text x="48" y="403" class="section">Migration rehearsal before cutover</text>
+  <rect x="48" y="422" width="248" height="100" rx="8" class="box"/>
+  <text x="64" y="450" class="label">Source copy</text>
+  <text x="64" y="475" class="body">Back up the JSON store</text>
+  <text x="64" y="498" class="body">Keep the original read-only</text>
+  <rect x="328" y="422" width="268" height="100" rx="8" class="box"/>
+  <text x="344" y="450" class="label">Versioned migrations</text>
+  <text x="344" y="475" class="body">Import into a disposable database</text>
+  <text x="344" y="498" class="body">Preserve IDs and billing evidence</text>
+  <rect x="628" y="422" width="284" height="100" rx="8" class="database"/>
+  <text x="644" y="450" class="label">Reconcile and rehearse</text>
+  <text x="644" y="475" class="body">Compare counts, stock and balances</text>
+  <text x="644" y="498" class="body">Check invoice parity and restore</text>
+  <path d="M296 471H328" class="arrow"/>
+  <path d="M596 471H628" class="arrow"/>
+</svg>

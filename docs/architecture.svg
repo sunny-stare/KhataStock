@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="856" viewBox="0 0 960 856" role="img" aria-labelledby="title desc">
+  <title id="title">KhataStock current architecture</title>
+  <desc id="desc">The browser calls Express. Checkout saves an order with a pricing snapshot through the JSON or demo store. Invoice reprints use the snapshot when present and preserve recorded totals when using the legacy GST fallback.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#416078"/>
+    </marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#172b3c}
+      .title{font-size:32px;font-weight:700}.section{font-size:20px;font-weight:700}
+      .label{font-size:16px;font-weight:700}.body{font-size:15px;fill:#344c60}
+      .panel{fill:#fff;stroke:#b8ccda}.box{fill:#f0f6fb;stroke:#afc5d8}
+      .storage{fill:#fff7e5;stroke:#be8731}.saved{fill:#e6f5ef;stroke:#6aa693}
+      .arrow{fill:none;stroke:#416078;stroke-width:1.8;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="960" height="856" fill="#eef4f7"/>
+  <text x="28" y="46" class="title">KhataStock · current architecture</text>
+  <text x="28" y="72" class="body">Single Express process with CommonJS domain modules</text>
+
+  <rect x="28" y="95" width="904" height="169" rx="12" class="panel"/>
+  <text x="48" y="126" class="section">Browser and HTTP entry points</text>
+  <rect x="48" y="143" width="244" height="100" rx="8" class="box"/>
+  <text x="64" y="171" class="label">Browser · public/</text>
+  <text x="64" y="196" class="body">POS, order history, Khata</text>
+  <text x="64" y="219" class="body">Stock and GST audit views</text>
+  <rect x="324" y="143" width="268" height="100" rx="8" class="box"/>
+  <text x="340" y="171" class="label">Express · server.js</text>
+  <text x="340" y="196" class="body">Serves browser assets and /api</text>
+  <text x="340" y="219" class="body">GET /orders/:id/invoice</text>
+  <rect x="624" y="143" width="288" height="100" rx="8" class="box"/>
+  <text x="640" y="171" class="label">API routers · routes/</text>
+  <text x="640" y="196" class="body">Products, orders, customers, reports</text>
+  <text x="640" y="219" class="body">Includes POST /api/pricing/preview</text>
+  <path d="M292 193H324" class="arrow"/>
+  <path d="M592 193H624" class="arrow"/>
+
+  <rect x="28" y="281" width="904" height="257" rx="12" class="panel"/>
+  <text x="48" y="312" class="section">Checkout · POST /api/orders</text>
+  <rect x="48" y="330" width="244" height="108" rx="8" class="box"/>
+  <text x="64" y="358" class="label">Validate and calculate</text>
+  <text x="64" y="382" class="body">Read products and sellable stock</text>
+  <text x="64" y="405" class="body">Check coupon and credit limit</text>
+  <text x="64" y="428" class="body">Calculate discount and GST</text>
+  <rect x="324" y="330" width="268" height="108" rx="8" class="saved"/>
+  <text x="340" y="358" class="label">Prepare state in memory</text>
+  <text x="340" y="382" class="body">Deduct stock, charge Khata if used</text>
+  <text x="340" y="405" class="body">Save totals and pricingSnapshot v1</text>
+  <text x="340" y="428" class="body">with per-line GST, then append audit</text>
+  <rect x="624" y="330" width="288" height="108" rx="8" class="storage"/>
+  <text x="640" y="358" class="label">Write boundary · lib/store.js</text>
+  <text x="640" y="382" class="body">store.write(db) saves the whole state</text>
+  <text x="640" y="405" class="body">Local mode rewrites data/db.json</text>
+  <text x="640" y="428" class="body">Demo mode replaces its memory copy</text>
+  <path d="M292 384H324" class="arrow"/>
+  <path d="M592 384H624" class="arrow"/>
+  <text x="48" y="472" class="body">The route returns HTTP 201 after the write. Dispatch, settlement and cancellation use the same store.</text>
+  <text x="48" y="496" class="body">File writes are synchronous and have no transaction, atomic replacement or multi-process lock.</text>
+  <text x="48" y="520" class="body">A demo starts from fixtures/demo.json and discards session changes on exit.</text>
+
+  <rect x="28" y="555" width="904" height="273" rx="12" class="panel"/>
+  <text x="48" y="586" class="section">Invoice reprint · GET /orders/:id/invoice</text>
+  <rect x="48" y="628" width="244" height="110" rx="8" class="box"/>
+  <text x="64" y="658" class="label">Load the saved order</text>
+  <text x="64" y="682" class="body">store.read() → orders.get()</text>
+  <text x="64" y="705" class="body">Find the order or return 404</text>
+  <rect x="324" y="606" width="356" height="73" rx="8" class="saved"/>
+  <text x="340" y="634" class="label">Valid pricing snapshot</text>
+  <text x="340" y="658" class="body">Use saved line GST and recorded charges</text>
+  <rect x="324" y="697" width="356" height="110" rx="8" class="box"/>
+  <text x="340" y="724" class="label">Legacy fallback</text>
+  <text x="340" y="747" class="body">Recalculate with current rules for comparison</text>
+  <text x="340" y="770" class="body">Label matching line GST as reconstructed</text>
+  <text x="340" y="793" class="body">Omit line GST on mismatch. Keep billed totals.</text>
+  <rect x="716" y="628" width="196" height="110" rx="8" class="box"/>
+  <text x="732" y="658" class="label">Printable HTML</text>
+  <text x="732" y="682" class="body">lib/invoice.js</text>
+  <text x="732" y="705" class="body">Read-only response</text>
+  <path d="M292 683H308V642H324" class="arrow"/>
+  <path d="M292 683H308V752H324" class="arrow"/>
+  <path d="M680 642H698V683H716" class="arrow"/>
+  <path d="M680 752H698V683H716" class="arrow"/>
+</svg>

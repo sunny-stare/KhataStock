@@ -1,0 +1,62 @@
+name: Verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/data/
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Locked install and tests
+        id: verify
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/khatastock-verification"
+          mkdir -p "$out"
+          npm_version=$(npm --version)
+          {
+            printf 'revision=%s\n' "$(git rev-parse HEAD)"
+            printf 'runner=%s %s\n' "$ImageOS" "$ImageVersion"
+            printf 'platform=%s\n' "$(uname -sm)"
+            printf 'node=%s\nnpm=%s\n' "$(node --version)" "$npm_version"
+            printf 'dataset=%s\n' "$(sha256sum fixtures/demo.json)"
+          } | tee "$out/run.txt"
+          test "$npm_version" = 10.9.2
+          test ! -e data/db.json
+
+          install_status=0
+          npm ci > "$out/npm-ci.txt" 2>&1 || install_status=$?
+          printf 'npm ci exit=%s\n' "$install_status" | tee -a "$out/run.txt"
+          cat "$out/npm-ci.txt"
+          if (( install_status != 0 )); then exit "$install_status"; fi
+
+          test_status=0
+          npm test --silent > "$out/npm-test.tap" 2>&1 || test_status=$?
+          printf 'npm test --silent exit=%s\n' "$test_status" | tee -a "$out/run.txt"
+          cat "$out/npm-test.tap"
+          sed -n 's/^# HTTP_RESULT //p' "$out/npm-test.tap" > "$out/http.jsonl"
+          exit "$test_status"
+      - name: Upload verification evidence
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: verification-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/khatastock-verification/
+          if-no-files-found: error

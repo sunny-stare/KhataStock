@@ -1,0 +1,9 @@
+{"scenario":"unconfigured export","status":403}
+{"scenario":"configured export","missing":403,"query":403,"wrong":403,"valid":200}
+{"scenario":"Khata sale and reversal","session":1,"orderId":1001,"tax":5,"total":105,"settledBalance":54.95,"finalStock":1,"finalBalance":-50.05,"checkout":201,"dispatch":200,"repeatDispatch":409,"oversell":409,"invalidSettlement":400,"settlement":201,"cancel":200,"repeatCancel":400}
+{"scenario":"Khata sale and reversal","session":2,"orderId":1001,"tax":5,"total":105,"settledBalance":54.95,"finalStock":1,"finalBalance":-50.05,"checkout":201,"dispatch":200,"repeatDispatch":409,"oversell":409,"invalidSettlement":400,"settlement":201,"cancel":200,"repeatCancel":400}
+{"scenario":"preview and invoice reprint","checkout":{"subtotal":2240,"discount":150,"tax":104.5,"total":2194.5},"changedPreview":{"subtotal":2240,"discount":0,"tax":403.2,"total":2643.2},"original":200,"reprint":200,"identical":true,"missing":404,"legacy":200,"legacyLineGstOmitted":true}
+{"scenario":"failed write and retry","path":"/orders","failure":500,"retry":201,"stateUnchanged":true}
+{"scenario":"failed write and retry","path":"/orders/1001/dispatch","failure":500,"retry":200,"stateUnchanged":true}
+{"scenario":"failed write and retry","path":"/customers/1/settle","failure":500,"retry":201,"stateUnchanged":true}
+{"scenario":"failed write and retry","path":"/orders/1001/cancel","failure":500,"retry":200,"stateUnchanged":true}

@@ -1,0 +1,195 @@
+# KhataStock production milestones
+
+## Build handoff
+
+**Current baseline** — The [KhataStock v0 release](https://github.com/sunny-stare/KhataStock/releases/tag/v0)
+starts from the verified [ShopLedger Phase C snapshot](https://github.com/sunny-stare/ShopLedger/tree/6ea281ad330bce2e13dba6d66e1a36bec7e9a1da).
+This independent repository carries the code and synthetic fixtures.
+The A–C evidence below refers to the source repository’s revisions.
+
+**Phase A complete** — f18d010 passed a clean local clone check on Windows
+with Node 22.14.0 and npm 10.9.2. Locked install, 18 tests, two fresh demo
+sessions, .env startup, dashboard and export checks passed. The database
+SHA-256 stayed identical. A separate run without the database also passed.
+
+**Phase B complete** — `2c18b1874d9e365d1f196eb03d8d738b03dc51ab` passed
+the locked install and all 20 tests on Windows and GitHub Actions. The
+isolated CI probe failed at the deliberate assertion. Both runs uploaded
+evidence, and the [baseline](results/README.md) preserves the successful
+run's TAP and sanitized HTTP results. The Windows application database hash
+stayed identical. Persistent JSON write recovery and multi-writer behavior
+remain open for milestone 2.
+
+**Phase C complete** — At `85bed299e41c959356bab20251d672cecffeaf05`, a clean
+Windows clone passed the locked install and all 20 tests on Node 22.14.0
+and npm 10.9.2. Headless Chrome 158 ran the synthetic sale from preview
+through cancellation. The application database SHA-256 stayed identical.
+All three screenshots were reviewed for identifying details, and both SVGs
+were rendered and checked at 100% zoom. The working branch also passed
+[GitHub Actions](https://github.com/sunny-stare/ShopLedger/actions/runs/48581421250).
+
+**Next change — v0.1.** Define the initial repository contract and versioned
+PostgreSQL schema. Rehearse an import into a disposable database using an
+isolated synthetic snapshot. Compare record counts, sellable stock, Khata
+balances and historical invoice totals and provenance before changing the
+checkout write path. Transaction design, rollback and simultaneous tills
+remain milestone 2 work.
+
+**How to resume** — For each change, record its revision or PR, checks run,
+results, open risks and the next task here. If a check fails, keep the
+milestone open, capture the failure and add a regression case before fixing
+it. Record changes to business rules or architecture with their trade-offs.
+Update the checklist and handoff together so future chats have one source
+of progress. Release tags and dependency versions are separate.
+
+## Release plan
+
+Build an India-first retail platform where a shopkeeper can trace every sale,
+stock movement, payment and credit balance. Keep one deployable application
+while the domains mature. Each proposed release inherits earlier checks.
+The labels below are planning targets, not published versions.
+
+| Stage | Deliverable | Evidence required to advance |
+|---|---|---|
+| v0 · milestone 1 | Single-store POS, Khata, inventory and GST | Completed. See the release record below. |
+| A · foundations · complete | Secrets, provenance, isolated demo data and locked setup | A clean clone can run the demo twice without changing application data. |
+| B · verification · complete | Automated HTTP tests, CI and measured v0 baseline | The deliberately broken assertion failed CI. The corrected revision passed all 20 tests. See the [baseline](results/README.md). |
+| C · presentation · complete | Accurate diagrams, walkthrough, screenshots and failure guide | The README links the demo and evidence for all 12 repository criteria. |
+| v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | A and B pass. Rehearse import, compare balances and historical invoices, race two tills for one unit and inject rollback. |
+| v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Replay checkout and settlement exactly once, rebuild balances and reconcile a restored backup. |
+| v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Test permitted and forbidden actions for cashier, manager and accountant, including direct API requests. |
+| v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
+| v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
+| v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
+| v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Simulate disconnected tills and duplicate sync. Account for every stock movement and surface conflicts. |
+| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Compare forecasts with a simple baseline on held-out periods. Trace answers to authorized records and test access boundaries. |
+| v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
+| v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
+
+**Reference sale** — Two tills request the last unit on Khata. One succeeds.
+Retry the successful request, take a partial settlement, change the tax rule
+and reprint. Verify a single stock deduction, one debit, one settlement,
+the correct balance and the original invoice. Extend this scenario with
+offline replay and role checks as those capabilities ship.
+
+## Architecture and repository evolution
+
+Keep the existing Express routes and CommonJS domain functions through A–C.
+Move one tested workflow at a time. Create directories when they have a
+working consumer. The following paths describe the target layout.
+
+| Target | Responsibility and migration point |
+|---|---|
+| `apps/api`, `packages/contracts` | Versioned HTTP contracts, validation and authorization. Preserve current clients through the transition. |
+| `packages/domain` | Orders, inventory, accounting, taxation, customers and payments. Keep pricing deterministic and independent of storage. |
+| `packages/database`, `database/migrations`, `database/seeds` | PostgreSQL transactions, constraints, migration history and synthetic seeds. Store money in paise and preserve issued invoice details. |
+| `apps/worker` | Process committed outbox events for external integrations and notifications. Deduplicate deliveries. |
+| `apps/pos`, `apps/web`, `packages/ui` | Cashier and management clients with shared accessible controls. Start offline sync after server retries are safe. |
+| `tests/`, `infrastructure/`, `.github/workflows/`, `docs/` | Integration, browser, load and recovery checks, deployment, CI, decision records and runbooks. Preserve test discovery during moves. |
+
+Evaluate TypeScript, Express 5 and React in separate compatibility changes.
+Introduce a cache or additional service only when a measured bottleneck
+justifies its consistency and operating costs. Keep authoritative balances
+and stock in the transactional store. Require a restore rehearsal before
+changing the live data source.
+
+## Repository quality checklist
+
+**After Phase C, 10 December 2026 — 12/12 complete.** Check a box when a reviewer can verify the evidence
+from a clean checkout. Record the commit or CI run next to each completed item.
+
+### A. Reproducible demo — verified at f18d010
+
+- [x] **10. Environment and secrets.** Blank example, ignored local files,
+  bearer-only export and denial tests. Rotate any previously deployed key.
+- [x] **12. License and dataset attribution.** ISC declaration traced to the
+  original manifest. See [evaluation](evaluation.md) for demo terms and
+  inherited data limitations.
+- [x] **4. Sample dataset and evaluation.** Deterministic synthetic fixture
+  and repeatable HTTP checks cover balances, GST and stock.
+- [x] **3. Reproducible installation.** Reviewed lockfile, runtime pins and
+  [clean setup](../README.md) verified in a fresh clone.
+
+### B. Establish a measured baseline before changing storage — verified at 2c18b18
+
+- [x] **7. Automated unit and integration tests.** `npm test` runs the 15
+  original tests and five HTTP tests. The isolated demo covers preview,
+  checkout, dispatch, settlement, cancellation, reprints and failed writes.
+- [x] **8. GitHub Actions CI.** Clean installs and tests are configured for
+  pull requests and pushes to the working and default branches. The
+  [probe failed at the assertion](https://github.com/sunny-stare/ShopLedger/actions/runs/48578254761)
+  and the [working branch passed](https://github.com/sunny-stare/ShopLedger/actions/runs/48578298389).
+- [x] **5. Results and raw outputs.** The [Phase B baseline](results/README.md)
+  preserves the raw TAP, sanitized HTTP results, exact revision, runtime,
+  dataset checksum, commands and exit codes. CI uploads repeat runs as
+  revision-labeled artifacts. The README records the separate v0 outcome.
+- [x] **11. Meaningful history — complete.** Review `8f6fae1`, `ed22461`
+  and `8bb9dcc` for the pricing fix, reprint preservation and v0 release.
+  Keep subsequent changes focused, with validation evidence in each PR.
+
+### C. Make the release easy to evaluate — verified at 85bed29
+
+- [x] **2. Architecture diagram.** The [current diagram](architecture.svg)
+  shows checkout snapshots, the legacy invoice fallback and the JSON write
+  boundary. The [planned PostgreSQL diagram](architecture-postgresql.svg)
+  is separate. Both were checked at normal zoom.
+- [x] **9. Limitations and failure modes.** The [README guide](../README.md#limitations-and-recovery)
+  covers interrupted writes, duplicate submissions, simultaneous writers,
+  missing GST evidence, unverified UPI payments and safe demo boundaries.
+- [x] **6. Screenshots.** The README shows the [synthetic checkout](images/demo-checkout.png),
+  [invoice](images/demo-invoice.png) and [Khata settlement](images/demo-settlement.png)
+  with captions and alt text. All three were inspected before publication.
+- [x] **1. Professional README.** The [default view](https://github.com/sunny-stare/KhataStock)
+  shows the shopkeeper's problem, product scope and demo. The README links
+  the verified quickstart, architecture, evaluation results, limitations,
+  license and dataset attribution.
+
+### Keep the evidence current
+
+Complete A and B before replacing JSON. C can progress alongside the migration
+once synthetic data is available. For milestone 2, replay the same workflow
+on PostgreSQL and publish concurrency, retry, rollback and restore results.
+For milestone 3, rerun the checklist from a clean clone, include access-control
+and browser checks in CI, and refresh the demo and diagrams. Track production
+readiness separately from the 12 repository checks.
+
+## 1. Reliable single-store workflows — completed in v0
+
+On 7 December 2026, all 15 automated tests passed. An isolated Chrome and
+HTTP check exercised checkout through cancellation and verified that rejected
+writes left the store intact. See the [release walkthrough](../README.md).
+
+Keep the current Express app and JSON format while establishing regression tests.
+Sell the final available unit without consuming held stock. Reject excess demand
+across duplicate lines. Cancel once, restore stock and reverse credit. Accept
+decimal settlements from the browser, sort and filter across year boundaries,
+and distinguish missing GST evidence from verified invoice figures.
+
+**Exit check** — Run `node --test` and exercise the HTTP workflows with an
+isolated store. Confirm rejected requests leave balances and stock intact.
+Keep pending dispatch billed and allow customer credit from excess settlements
+until the shop defines a different policy.
+
+## 2. Transactional checkout and recovery
+
+Move persistence behind a repository boundary. Import a copy of the JSON data
+into PostgreSQL with versioned migrations. Reconcile counts, balances, held
+stock and invoices before cutover. Preserve legacy GST provenance. Use integer
+paise, an append-only journal, stock movements and unique operation keys.
+Commit checkout, credit, stock and the invoice snapshot together.
+
+**Exit check** — Race two tills for one unit. Exactly one sale succeeds.
+Retry checkout and settlement without duplicate entries. Inject a write failure
+and verify rollback. Restore a backup and reconcile against the source.
+
+## 3. Secure, reproducible public showcase
+
+Require staff authentication and enforce cashier, manager and accountant
+permissions on the server. Replace the export key, encode browser output,
+and provide synthetic demo records. Add locked installs, CI, browser tests,
+health checks and redacted logs. Document setup, architecture and recovery.
+
+**Exit check** — A clean clone runs the demo and tests using documented
+commands. Verify denied actions, then demonstrate the final-unit Khata sale,
+retry, partial settlement and identical invoice after a rule change. Publish
+measured latency and error rates with the workload and environment.

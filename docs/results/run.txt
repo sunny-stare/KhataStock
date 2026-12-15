@@ -1,0 +1,8 @@
+revision=2c18b1874d9e365d1f196eb03d8d738b03dc51ab
+runner=ubuntu24 20261129.29.1
+platform=Linux x86_64
+node=v22.14.0
+npm=10.9.2
+dataset=62bd6574589ad970149614c90ab109da643b62f6d9589585fa1bba5c28e02bdb  fixtures/demo.json
+npm ci exit=0
+npm test --silent exit=0
