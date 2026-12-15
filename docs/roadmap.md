@@ -28,8 +28,8 @@ All three screenshots were reviewed for identifying details, and both SVGs
 were rendered and checked at 100% zoom. The working branch also passed
 [GitHub Actions](https://github.com/sunny-stare/ShopLedger/actions/runs/48581421250).
 
-**v0.1 implementation verified locally.** The v0.1 working tree builds on
-baseline **84a2071**. It adds a repository contract, versioned PostgreSQL
+**v0.1 implementation verified.** Commit **7537f37** builds on baseline
+**84a2071**. It adds a repository contract, versioned PostgreSQL
 migrations, a reconciled snapshot importer and atomic checkout. PostgreSQL
 is opt-in with the database URL. JSON and the in-memory demo remain
 available. See the [PostgreSQL setup and contract](postgresql.md).
@@ -55,8 +55,10 @@ available. See the [PostgreSQL setup and contract](postgresql.md).
 The PostgreSQL writer lock covers the whole single-store snapshot.
 Track lock waits and data volume before replacing it with narrower locking.
 The live data source stays on its existing configuration pending a
-backup/restore rehearsal. GitHub Actions includes the PostgreSQL verification
-service and publishes the test evidence when a revision runs there.
+backup/restore rehearsal. [GitHub Actions Verification run 49607166598](https://github.com/sunny-stare/KhataStock/actions/runs/49607166598)
+passed all 24 tests with zero skips on the PostgreSQL 17 service. The job
+log and uploaded artifact record the synthetic import, the 201/409
+last-unit race and the injected write failure followed by a successful retry.
 
 **Next independently verifiable task — v0.2.** Add operation keys to checkout
 and settlement. Replay each successful request with the same key and verify
@@ -82,7 +84,7 @@ The labels below are planning targets, not published versions.
 | A · foundations · complete | Secrets, provenance, isolated demo data and locked setup | A clean clone can run the demo twice without changing application data. |
 | B · verification · complete | Automated HTTP tests, CI and measured v0 baseline | The deliberately broken assertion failed CI. The corrected revision passed all 20 tests. See the [baseline](results/README.md). |
 | C · presentation · complete | Accurate diagrams, walkthrough, screenshots and failure guide | The README links the demo and evidence for all 12 repository criteria. |
-| v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | Verified locally. See the build handoff for import reconciliation, the last-unit race and rollback evidence. |
+| v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | Verified locally and in CI. See the build handoff for import reconciliation, the last-unit race and rollback evidence. |
 | v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Replay checkout and settlement exactly once, rebuild balances and reconcile a restored backup. |
 | v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Test permitted and forbidden actions for cashier, manager and accountant, including direct API requests. |
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
