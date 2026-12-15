@@ -1,6 +1,6 @@
 {
   "name": "khatastock",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Single-store POS, stock, Khata credit and GST invoicing",
   "main": "server.js",
   "engines": {
@@ -11,13 +11,16 @@
     "start": "node server.js",
     "demo": "node server.js --demo",
     "test": "node --test",
-    "init:local": "node -e \"console.log(require('./lib/store').initialize() ? 'Created data/db.json' : 'data/db.json already exists')\""
+    "init:local": "node -e \"console.log(require('./lib/store').initialize() ? 'Created data/db.json' : 'data/db.json already exists')\"",
+    "db:migrate": "node scripts/database.js migrate",
+    "db:import": "node scripts/database.js import"
   },
   "author": "Rohit <rohit@shopledger.invalid>",
   "license": "ISC",
   "dependencies": {
     "body-parser": "^1.19.0",
-    "express": "^4.17.1"
+    "express": "^4.17.1",
+    "pg": "8.16.3"
   },
   "private": true
 }

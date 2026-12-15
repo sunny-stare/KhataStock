@@ -1,6 +1,7 @@
 var express = require('express');
 var dates = require('../lib/dates');
-var store = require('../lib/store');
+var { readRoute, writeRoute, reply } = require('../lib/repository-route');
+var appendAudit = require('../lib/audit');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
@@ -9,8 +10,7 @@ var ledger = require('../lib/ledger');
 
 var router = express.Router();
 
-router.get('/orders', function (req, res) {
-  var db = store.read();
+router.get('/orders', readRoute(function (req, res, db) {
   var filters = {
     status: req.query.status || 'all',
     search: req.query.search || '',
@@ -23,25 +23,23 @@ router.get('/orders', function (req, res) {
     return res.status(400).json({ error: 'Invalid date range' });
   }
   res.json(orders.list(db, filters));
-});
+}));
 
-router.get('/orders/:id', function (req, res) {
-  var db = store.read();
+router.get('/orders/:id', readRoute(function (req, res, db) {
   var o = orders.get(db, req.params.id);
   if (!o) return res.status(404).json({ error: 'Order not found' });
   res.json(o);
-});
+}));
 
-router.post('/orders', function (req, res) {
-  var db = store.read();
+router.post('/orders', writeRoute(function (req, db) {
   var body = req.body || {};
   var cart = inventory.resolveItems(db.products, body.items);
-  if (cart.error) return res.status(400).json({ error: cart.error });
+  if (cart.error) return reply(400, { error: cart.error });
   var items = cart.items;
 
   var stock = inventory.check(db.products, items);
   if (!stock.ok) {
-    return res.status(409).json({ error: stock.msg });
+    return reply(409, { error: stock.msg });
   }
 
   var sub = pricing.subtotal(items);
@@ -49,7 +47,7 @@ router.post('/orders', function (req, res) {
   if (rawCoupon) {
     var checkCoupon = coupons.validate(rawCoupon, sub);
     if (!checkCoupon.valid) {
-      return res.status(400).json({ error: checkCoupon.error });
+      return reply(400, { error: checkCoupon.error });
     }
   }
 
@@ -57,17 +55,17 @@ router.post('/orders', function (req, res) {
   if ((body.paymentMode != null && typeof body.paymentMode !== 'string') ||
       (body.customer != null && typeof body.customer !== 'string') ||
       !['completed', 'pending'].includes(body.status || 'completed')) {
-    return res.status(400).json({ error: 'Invalid order details' });
+    return reply(400, { error: 'Invalid order details' });
   }
   var paymentMode = (body.paymentMode || 'cash').toLowerCase();
   if (!['cash', 'upi', 'khata'].includes(paymentMode)) {
-    return res.status(400).json({ error: 'Invalid payment mode' });
+    return reply(400, { error: 'Invalid payment mode' });
   }
   var customerName = (body.customer || '').trim() || 'Walk-in';
   var customerId = body.customerId ? Number(body.customerId) : null;
   if (body.customerId != null && (!/^[1-9]\d*$/.test(String(body.customerId)) ||
       !Number.isSafeInteger(customerId) || !ledger.findCustomer(db, customerId))) {
-    return res.status(400).json({ error: 'Invalid customer account' });
+    return reply(400, { error: 'Invalid customer account' });
   }
 
   if (customerId) {
@@ -79,11 +77,11 @@ router.post('/orders', function (req, res) {
 
   if (paymentMode === 'khata') {
     if (!customerId) {
-      return res.status(400).json({ error: 'Select a registered Khata customer account for credit billing' });
+      return reply(400, { error: 'Select a registered Khata customer account for credit billing' });
     }
     var khataRes = ledger.chargeOrderToKhata(db, customerId, totals.total);
     if (!khataRes.ok) {
-      return res.status(409).json({ error: khataRes.error });
+      return reply(409, { error: khataRes.error });
     }
   }
 
@@ -99,36 +97,31 @@ router.post('/orders', function (req, res) {
     totals: totals
   });
 
-  store.appendAudit(db, 'ORDER_CREATED', 'Order #' + order.id + ' (' + customerName + ') ₹' + order.total.toFixed(2));
-  store.write(db);
+  appendAudit(db, 'ORDER_CREATED', 'Order #' + order.id + ' (' + customerName + ') ₹' + order.total.toFixed(2));
 
-  res.status(201).json(order);
-});
+  return reply(201, order);
+}));
 
-router.post('/orders/:id/dispatch', function (req, res) {
-  var db = store.read();
+router.post('/orders/:id/dispatch', writeRoute(function (req, db) {
   var order = orders.get(db, req.params.id);
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-  if (order.status !== 'pending') return res.status(409).json({ error: 'Only pending orders can be dispatched' });
+  if (!order) return reply(404, { error: 'Order not found' });
+  if (order.status !== 'pending') return reply(409, { error: 'Only pending orders can be dispatched' });
   order.status = 'completed';
-  store.appendAudit(db, 'ORDER_DISPATCHED', 'Order #' + order.id + ' dispatched');
-  store.write(db);
-  res.json(order);
-});
+  appendAudit(db, 'ORDER_DISPATCHED', 'Order #' + order.id + ' dispatched');
+  return reply(200, order);
+}));
 
-router.post('/orders/:id/cancel', function (req, res) {
-  var db = store.read();
+router.post('/orders/:id/cancel', writeRoute(function (req, db) {
   var reason = (req.body && req.body.reason) ? req.body.reason : 'Cancelled from order desk';
   var result = orders.cancel(db, req.params.id, reason);
 
   if (!result.ok) {
-    return res.status(400).json({ error: result.error });
+    return reply(400, { error: result.error });
   }
 
-  store.appendAudit(db, 'ORDER_CANCELLED', 'Order #' + result.order.id + ' cancelled');
-  store.write(db);
+  appendAudit(db, 'ORDER_CANCELLED', 'Order #' + result.order.id + ' cancelled');
 
-  res.json(result.order);
-});
+  return reply(200, result.order);
+}));
 
 module.exports = router;

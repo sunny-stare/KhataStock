@@ -17,6 +17,8 @@ KhataStock is a Node.js/Express point-of-sale, inventory, Khata ledger, and GST 
 - `npm start` uses persistent data on loopback (default port 3000; override with `PORT`).
 - `node --test` runs the built-in Node.js test suite.
 - `npm test` runs the same suite via the package script.
+- See [PostgreSQL setup](docs/postgresql.md) for migration, import and the
+  disposable database test configuration.
 - No build or lint command is defined. If adding one, update `package.json` and this guide.
 
 ## Coding Style & Naming Conventions

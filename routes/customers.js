@@ -1,24 +1,23 @@
 var express = require('express');
-var store = require('../lib/store');
+var { readRoute, writeRoute, reply } = require('../lib/repository-route');
+var appendAudit = require('../lib/audit');
 var ledger = require('../lib/ledger');
 
 var router = express.Router();
 
-router.get('/customers', function (req, res) {
-  var db = store.read();
+router.get('/customers', readRoute(function (req, res, db) {
   res.json({
     customers: ledger.listCustomers(db),
     settlements: (db.settlements || []).slice(0, 25)
   });
-});
+}));
 
-router.post('/customers/:id/settle', function (req, res) {
-  var db = store.read();
+router.post('/customers/:id/settle', writeRoute(function (req, db) {
   var body = req.body || {};
 
   if (!['cash', 'upi', 'neft'].includes(body.mode ?? 'upi') ||
       (body.note != null && typeof body.note !== 'string')) {
-    return res.status(400).json({ error: 'Invalid settlement details' });
+    return reply(400, { error: 'Invalid settlement details' });
   }
   var result = ledger.recordSettlement(
     db,
@@ -29,17 +28,16 @@ router.post('/customers/:id/settle', function (req, res) {
   );
 
   if (!result.ok) {
-    return res.status(400).json({ error: result.error });
+    return reply(400, { error: result.error });
   }
 
-  store.appendAudit(
+  appendAudit(
     db,
     'KHATA_SETTLEMENT',
     result.customer.name + ' settled ₹' + body.amount + ' via ' + (body.mode || 'upi').toUpperCase()
   );
-  store.write(db);
 
-  res.status(201).json(result);
-});
+  return reply(201, result);
+}));
 
 module.exports = router;

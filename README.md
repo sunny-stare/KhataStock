@@ -1,4 +1,4 @@
-# KhataStock v0
+# KhataStock v0.1
 
 KhataStock is maintained in this standalone repository. Its v0 starts from
 the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
@@ -65,10 +65,12 @@ to reset the fixture. No secrets or inherited records are needed.
 
 ## Architecture and evidence
 
-- [Current architecture](docs/architecture.svg) shows the Express routes,
+- [JSON architecture](docs/architecture.svg) shows the Express routes,
   checkout snapshot, legacy invoice fallback and JSON write boundary.
-- [Planned PostgreSQL architecture](docs/architecture-postgresql.svg) shows
-  the proposed transaction boundary and migration rehearsal.
+- [PostgreSQL setup and verification](docs/postgresql.md) covers versioned
+  migrations, reconciled imports and atomic checkout.
+- [PostgreSQL roadmap diagram](docs/architecture-postgresql.svg) shows the
+  intended evolution of the storage layer.
 - [Evaluation and dataset attribution](docs/evaluation.md) explains the
   synthetic fixture and provides an HTTP checklist. [Phase B results](docs/results/README.md)
   contain the exact tested revision, runtime and raw outputs.
@@ -87,25 +89,24 @@ time.
 Use `npm run demo` on loopback with the built-in fictional records for
 screenshots, testing and evaluation. Keep real orders, credentials and the
 inherited database out of demos and artifacts. Staff authentication,
-payment-provider confirmation and transactional persistence are planned.
+payment-provider confirmation and durable retry keys are planned.
 
 | Failure | What you may see | Impact | Recovery |
 |---|---|---|---|
 | Interrupted JSON write | A write returns an error, the next read fails, or a sale is missing after restart. | The file may be incomplete, and the final operation may be missing or uncertain. | Stop writes. Preserve the affected file and the latest known-good backup. Validate the backup in a separate copy, reconcile receipts, inventory and Khata, then restore the verified copy before reopening. |
-| Duplicate submission | A timeout hides the result, or Order History or Khata shows two matching entries. | A sale can deduct stock and charge twice, or a settlement can be credited twice. | Check Order History and settlement receipts before retrying. After identifying an extra sale, cancel it once and check stock and balance. Reconcile duplicate settlements with the cashier and account records before correcting them. |
-| Simultaneous writers | Orders or stock updates disappear across processes, or two tills appear to sell the same last unit. | A later full-file rewrite can overwrite another process's updates. | Stop all writers, preserve the current file, and reconcile orders, stock and payments against receipts and backups. Resume with a single process after reconciliation. |
+| Duplicate submission in either store | A timeout hides the result, or Order History or Khata shows two matching entries. | A sale can deduct stock and charge twice, or a settlement can be credited twice. | Check Order History and settlement receipts before retrying. After identifying an extra sale, cancel it once and check stock and balance. Reconcile duplicate settlements with the cashier and account records before correcting them. |
+| Simultaneous JSON writers | Orders or stock updates disappear across processes, or two tills appear to sell the same last unit. | A later full-file rewrite can overwrite another process's updates. | Stop all writers, preserve the current file, and reconcile orders, stock and payments against receipts and backups. Resume with a single process after reconciliation. |
 | Missing line GST evidence | A legacy invoice labels line GST as reconstructed or shows dashes. | Original line GST cannot be verified from the saved order. Recorded billed totals are preserved. | Obtain the original invoice or accounting record and flag the order for accountant review. Keep the stored totals and provenance intact. |
 | Unverified UPI payment | A sale shows UPI or a receipt shows UPI with no provider confirmation. | The ledger records the chosen channel, while receipt of funds remains unverified. | Cross-check the official bank or payment-provider record before dispatch or reconciliation. If the confirmation is absent, keep the payment unresolved. |
 
 ### Persistent mode and exports
 
-Both modes bind to loopback. Optionally copy `.env.example` to `.env` and
-set `PORT`. Existing environment variables take precedence. Run
-`npm run init:local` to create an empty local database. The initializer
-leaves an existing database intact. `npm start` uses and rewrites
-`data/db.json`, which is ignored by Git. Configure your shop details in
-`config.js` before issuing invoices. Back up existing data before use and keep
-persistent mode to one process in a trusted environment.
+The app binds to loopback. Existing environment variables take precedence
+over values in the local environment file. The local initializer creates an
+empty JSON store and leaves an existing file intact. With a PostgreSQL URL,
+the app uses the migrated and imported PostgreSQL store. Configure shop
+details in config.js before issuing invoices. Keep local JSON mode to one
+process and back up persistent records before migration. [PostgreSQL setup](docs/postgresql.md)
 
 Export is disabled by default. If you need a local export, generate a fresh
 token with at least 32 random bytes and set `KHATASTOCK_EXPORT_TOKEN` outside

@@ -10,36 +10,60 @@ var config = require('./config');
 var store = require('./lib/store');
 var orders = require('./lib/orders');
 var invoice = require('./lib/invoice');
+var { readRoute } = require('./lib/repository-route');
 
 var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
 var customerRoutes = require('./routes/customers');
 var reportRoutes = require('./routes/reports');
 
-var app = express();
-app.use(bodyParser.json());
-app.use(express.static(path.join(__dirname, 'public')));
+function createApp(repository = store) {
+  var app = express();
+  app.locals.repository = repository;
+  app.use(bodyParser.json());
+  app.use(express.static(path.join(__dirname, 'public')));
 
-app.use('/api', productRoutes);
-app.use('/api', orderRoutes);
-app.use('/api', customerRoutes);
-app.use('/api', reportRoutes);
+  app.use('/api', productRoutes);
+  app.use('/api', orderRoutes);
+  app.use('/api', customerRoutes);
+  app.use('/api', reportRoutes);
 
-// Added Nov 2021 (Neha): Printable HTML invoice view for the accountant
-app.get('/orders/:id/invoice', function (req, res) {
-  var db = store.read();
-  var o = orders.get(db, req.params.id);
-  if (!o) return res.status(404).send('Order not found');
-  res.send(invoice.render(o));
-});
+  app.get('/orders/:id/invoice', readRoute(function (req, res, db) {
+    var order = orders.get(db, req.params.id);
+    if (!order) return res.status(404).send('Order not found');
+    res.send(invoice.render(order));
+  }));
 
-// app.get('/api/orders/:id/pdf', function (req, res) { ... });  // never finished
+  return app;
+}
 
-if (require.main === module) {
+async function start() {
+  var url = process.env.KHATASTOCK_DATABASE_URL;
+  var postgres = !config.demo && url;
+  var repository = store;
+  if (postgres) {
+    var pool = require('./lib/postgres/pool')(url);
+    repository = require('./lib/postgres/repository')(pool);
+    try {
+      await repository.read();
+    } catch (error) {
+      await pool.end();
+      throw error;
+    }
+  }
+  var mode = config.demo ? 'in-memory demo' : (postgres ? 'PostgreSQL' : 'local database');
+  var app = createApp(repository);
   app.listen(config.port, '127.0.0.1', function () {
-    console.log('KhataStock (' + (config.demo ? 'in-memory demo' : 'local database') +
-      ') listening on http://127.0.0.1:' + this.address().port);
+    console.log('KhataStock (' + mode + ') listening on http://127.0.0.1:' + this.address().port);
   });
 }
 
-module.exports = app;
+if (require.main === module) {
+  start().catch(error => {
+    console.error(error.code ? 'PostgreSQL startup failed (' + error.code + '). Check connection and migrations.' : error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = createApp();
+module.exports.createApp = createApp;

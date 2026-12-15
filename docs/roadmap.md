@@ -28,12 +28,39 @@ All three screenshots were reviewed for identifying details, and both SVGs
 were rendered and checked at 100% zoom. The working branch also passed
 [GitHub Actions](https://github.com/sunny-stare/ShopLedger/actions/runs/48581421250).
 
-**Next change — v0.1.** Define the initial repository contract and versioned
-PostgreSQL schema. Rehearse an import into a disposable database using an
-isolated synthetic snapshot. Compare record counts, sellable stock, Khata
-balances and historical invoice totals and provenance before changing the
-checkout write path. Transaction design, rollback and simultaneous tills
-remain milestone 2 work.
+**v0.1 implementation verified locally.** The v0.1 working tree builds on
+baseline **84a2071**. It adds a repository contract, versioned PostgreSQL
+migrations, a reconciled snapshot importer and atomic checkout. PostgreSQL
+is opt-in with the database URL. JSON and the in-memory demo remain
+available. See the [PostgreSQL setup and contract](postgresql.md).
+
+- [x] **Locked setup and v0 regression suite.** Windows, Node 22.14.0,
+  npm 10.9.2 and PostgreSQL 17.9 passed the locked install and all 24 tests.
+- [x] **Import and reconciliation.** The disposable database matched four
+  products, two customers, three orders, one settlement and one audit
+  record. The reference SKU kept three on hand, two held and one sellable.
+  Balances stayed ₹0 and ₹75.20. Invoice totals stayed ₹2,194.50,
+  ₹2,194.50 and ₹2,195.00 with saved, reconstructed and unavailable line
+  GST respectively. An import with a fractional paise rolled back.
+- [x] **Concurrent checkout and rollback.** Two app instances blocked on
+  the store lock, then returned HTTP 201 and 409 for the same last unit.
+  The successful sale posted one ₹105 debit and left both held units
+  intact. A late write failure returned HTTP 500, leaving stock, balance,
+  order and invoice, audit and counters intact. A retry after removing the
+  failure succeeded. Reprints matched after changing GST rules.
+- [x] **CLI and startup.** The migration rerun applied zero files, fixture
+  import reconciled, PostgreSQL startup and restart preserved the test
+  sale, and demo startup with a database URL still used memory.
+
+The PostgreSQL writer lock covers the whole single-store snapshot.
+Track lock waits and data volume before replacing it with narrower locking.
+The live data source stays on its existing configuration pending a
+backup/restore rehearsal. GitHub Actions includes the PostgreSQL verification
+service and publishes the test evidence when a revision runs there.
+
+**Next independently verifiable task — v0.2.** Add operation keys to checkout
+and settlement. Replay each successful request with the same key and verify
+that only one order, debit, stock deduction and settlement are recorded.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -55,7 +82,7 @@ The labels below are planning targets, not published versions.
 | A · foundations · complete | Secrets, provenance, isolated demo data and locked setup | A clean clone can run the demo twice without changing application data. |
 | B · verification · complete | Automated HTTP tests, CI and measured v0 baseline | The deliberately broken assertion failed CI. The corrected revision passed all 20 tests. See the [baseline](results/README.md). |
 | C · presentation · complete | Accurate diagrams, walkthrough, screenshots and failure guide | The README links the demo and evidence for all 12 repository criteria. |
-| v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | A and B pass. Rehearse import, compare balances and historical invoices, race two tills for one unit and inject rollback. |
+| v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | Verified locally. See the build handoff for import reconciliation, the last-unit race and rollback evidence. |
 | v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Replay checkout and settlement exactly once, rebuild balances and reconcile a restored backup. |
 | v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Test permitted and forbidden actions for cashier, manager and accountant, including direct API requests. |
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
