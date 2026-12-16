@@ -16,13 +16,18 @@ function get(url, cb) {
   x.send();
 }
 
-function post(url, data, cb) {
+function post(url, data, cb, key) {
   var x = new XMLHttpRequest();
   x.open('POST', url);
   x.onerror = function () {
     cb(0, { error: 'Connection lost. Check the register before retrying.' });
   };
+  x.ontimeout = x.onerror;
   x.setRequestHeader('Content-Type', 'application/json');
+  if (key) {
+    x.setRequestHeader('Idempotency-Key', key);
+    x.timeout = 15000;
+  }
   x.onload = function () {
     var parsed = {};
     try {
@@ -33,6 +38,34 @@ function post(url, data, cb) {
     cb(x.status, parsed);
   };
   x.send(JSON.stringify(data));
+}
+
+function pendingOperation(kind) {
+  return JSON.parse(sessionStorage.getItem('khatastock.pending.' + kind) || 'null');
+}
+
+function postOperation(kind, url, data, cb) {
+  var slot = 'khatastock.pending.' + kind;
+  var request = JSON.stringify([url, data]);
+  var pending = pendingOperation(kind);
+  if (pending && pending.request !== request) {
+    if (!window.confirm('Retry the unconfirmed ' + kind + ' with its original details?')) {
+      cb(0, { error: 'Confirm the earlier ' + kind + ' before submitting another.' });
+      return;
+    }
+    [url, data] = JSON.parse(pending.request);
+  }
+  if (!pending) {
+    pending = { request: request, key: crypto.randomUUID() };
+    sessionStorage.setItem(slot, JSON.stringify(pending));
+  }
+  post(url, data, function (status, result) {
+    if (status > 0 && status < 500) sessionStorage.removeItem(slot);
+    if (status === 0 || status >= 500) {
+      result = { error: 'The result is unconfirmed. Retry to use the original submission.' };
+    }
+    cb(status, result);
+  }, pending.key);
 }
 
 function fmtMoney(n) {
@@ -520,7 +553,7 @@ document.getElementById('clear-cart').onclick = function () {
 document.getElementById('place').onclick = function () {
   var items = getSelectedCartItems();
   var msg = document.getElementById('msg');
-  if (!items.length) {
+  if (!items.length && !pendingOperation('checkout')) {
     msg.className = 'err';
     msg.innerHTML = 'Pick at least one item from the catalog';
     return;
@@ -537,7 +570,7 @@ document.getElementById('place').onclick = function () {
   };
 
   document.getElementById('place').disabled = true;
-  post('/api/orders', payload, function (status, res) {
+  postOperation('checkout', '/api/orders', payload, function (status, res) {
     document.getElementById('place').disabled = false;
     if (status === 201) {
       cartQuantities = {};
@@ -550,7 +583,7 @@ document.getElementById('place').onclick = function () {
       loadCustomersDropdown();
     } else {
       msg.className = 'err';
-      msg.innerHTML = (res && res.error) ? res.error : 'Order failed';
+      msg.textContent = (res && res.error) ? res.error : 'Order failed';
     }
   });
 };
@@ -575,7 +608,7 @@ document.getElementById('btn-record-settlement').onclick = function () {
   var khataMsg = document.getElementById('khata-msg');
 
   document.getElementById('btn-record-settlement').disabled = true;
-  post('/api/customers/' + custId + '/settle', {
+  postOperation('settlement', '/api/customers/' + custId + '/settle', {
     amount: amount,
     mode: mode,
     note: note
@@ -596,6 +629,12 @@ document.getElementById('btn-record-settlement').onclick = function () {
 };
 
 // Initial boot
+if (pendingOperation('checkout')) {
+  document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
+}
+if (pendingOperation('settlement')) {
+  document.getElementById('khata-msg').textContent = 'An earlier settlement is unconfirmed. Submit to retry it.';
+}
 loadProducts();
 loadCustomersDropdown();
 loadDashboardSummary();

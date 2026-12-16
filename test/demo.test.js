@@ -11,9 +11,10 @@ function httpClient(base) {
   return (path, options) => fetch(base + path, { ...options, signal: AbortSignal.timeout(5000) });
 }
 
-async function post(request, path, body, status) {
+async function post(request, path, body, status, key) {
   const response = await request('/api' + path, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) }
   });
   assert.equal(response.status, status, path);
   if (status === 500) {
@@ -89,17 +90,19 @@ test('two fresh demo sessions reproduce the same sale, settlement and reversal',
       const balance = async () => (await (await get(request, '/api/customers')).json()).customers[0].balance;
       assert.equal(await stock(), 1);
       assert.equal(await balance(), 0);
-      const sale = await post(request, '/orders', khataCart, 201);
+      const sale = await post(request, '/orders', khataCart, 201, 'demo-order');
       assert.deepEqual([sale.id, sale.tax, sale.total], [1001, 5, 105]);
       assert.equal(sale.status, 'pending');
       const dispatched = await post(request, '/orders/1001/dispatch', {}, 200);
       assert.equal(dispatched.status, 'completed');
       await post(request, '/orders/1001/dispatch', {}, 409);
       await post(request, '/orders', khataCart, 409);
-      await post(request, '/customers/1/settle', { amount: 'bad' }, 400);
+      assert.deepEqual(await post(request, '/orders', khataCart, 201, 'demo-order'), sale);
+      await post(request, '/customers/1/settle', { amount: 'bad' }, 400, 'demo-settlement');
       assert.equal(await stock(), 0);
       assert.equal(await balance(), 105);
-      await post(request, '/customers/1/settle', { amount: '50.05' }, 201);
+      const paid = await post(request, '/customers/1/settle', { amount: '50.05' }, 201, 'demo-settlement');
+      assert.deepEqual(await post(request, '/customers/1/settle', { amount: '50.05' }, 201, 'demo-settlement'), paid);
       const settledBalance = await balance();
       assert.equal(settledBalance, 54.95);
       const cancelled = await post(request, '/orders/1001/cancel', {}, 200);

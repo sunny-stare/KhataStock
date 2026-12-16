@@ -1,4 +1,4 @@
-# KhataStock v0.1
+# KhataStock v0.2
 
 KhataStock is maintained in this standalone repository. Its v0 starts from
 the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
@@ -68,7 +68,7 @@ to reset the fixture. No secrets or inherited records are needed.
 - [JSON architecture](docs/architecture.svg) shows the Express routes,
   checkout snapshot, legacy invoice fallback and JSON write boundary.
 - [PostgreSQL setup and verification](docs/postgresql.md) covers versioned
-  migrations, reconciled imports and atomic checkout.
+  migrations, atomic checkout, retry keys, stock and Khata history, and backup recovery.
 - [PostgreSQL roadmap diagram](docs/architecture-postgresql.svg) shows the
   intended evolution of the storage layer.
 - [Evaluation and dataset attribution](docs/evaluation.md) explains the
@@ -88,13 +88,13 @@ time.
 
 Use `npm run demo` on loopback with the built-in fictional records for
 screenshots, testing and evaluation. Keep real orders, credentials and the
-inherited database out of demos and artifacts. Staff authentication,
-payment-provider confirmation and durable retry keys are planned.
+inherited database out of demos and artifacts. Staff authentication and
+payment-provider confirmation are planned.
 
 | Failure | What you may see | Impact | Recovery |
 |---|---|---|---|
 | Interrupted JSON write | A write returns an error, the next read fails, or a sale is missing after restart. | The file may be incomplete, and the final operation may be missing or uncertain. | Stop writes. Preserve the affected file and the latest known-good backup. Validate the backup in a separate copy, reconcile receipts, inventory and Khata, then restore the verified copy before reopening. |
-| Duplicate submission in either store | A timeout hides the result, or Order History or Khata shows two matching entries. | A sale can deduct stock and charge twice, or a settlement can be credited twice. | Check Order History and settlement receipts before retrying. After identifying an extra sale, cancel it once and check stock and balance. Reconcile duplicate settlements with the cashier and account records before correcting them. |
+| Unconfirmed checkout or settlement | A timeout or server error hides the result. | The original request may have committed. | Retry from the same browser tab to reuse the saved request and key. For an API client, resend the original request with its original key. Check Order History or Khata before retrying if the key was lost. |
 | Simultaneous JSON writers | Orders or stock updates disappear across processes, or two tills appear to sell the same last unit. | A later full-file rewrite can overwrite another process's updates. | Stop all writers, preserve the current file, and reconcile orders, stock and payments against receipts and backups. Resume with a single process after reconciliation. |
 | Missing line GST evidence | A legacy invoice labels line GST as reconstructed or shows dashes. | Original line GST cannot be verified from the saved order. Recorded billed totals are preserved. | Obtain the original invoice or accounting record and flag the order for accountant review. Keep the stored totals and provenance intact. |
 | Unverified UPI payment | A sale shows UPI or a receipt shows UPI with no provider confirmation. | The ledger records the chosen channel, while receipt of funds remains unverified. | Cross-check the official bank or payment-provider record before dispatch or reconciliation. If the confirmation is absent, keep the payment unresolved. |

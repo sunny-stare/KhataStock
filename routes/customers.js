@@ -38,6 +38,6 @@ router.post('/customers/:id/settle', writeRoute(function (req, db) {
   );
 
   return reply(201, result);
-}));
+}, { kind: 'settlement', keyed: true }));
 
 module.exports = router;

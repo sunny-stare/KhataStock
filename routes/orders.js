@@ -100,7 +100,7 @@ router.post('/orders', writeRoute(function (req, db) {
   appendAudit(db, 'ORDER_CREATED', 'Order #' + order.id + ' (' + customerName + ') ₹' + order.total.toFixed(2));
 
   return reply(201, order);
-}));
+}, { kind: 'checkout', keyed: true }));
 
 router.post('/orders/:id/dispatch', writeRoute(function (req, db) {
   var order = orders.get(db, req.params.id);
@@ -122,6 +122,6 @@ router.post('/orders/:id/cancel', writeRoute(function (req, db) {
   appendAudit(db, 'ORDER_CANCELLED', 'Order #' + result.order.id + ' cancelled');
 
   return reply(200, result.order);
-}));
+}, { kind: 'cancel' }));
 
 module.exports = router;

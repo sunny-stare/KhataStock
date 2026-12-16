@@ -60,9 +60,39 @@ passed all 24 tests with zero skips on the PostgreSQL 17 service. The job
 log and uploaded artifact record the synthetic import, the 201/409
 last-unit race and the injected write failure followed by a successful retry.
 
-**Next independently verifiable task — v0.2.** Add operation keys to checkout
-and settlement. Replay each successful request with the same key and verify
-that only one order, debit, stock deduction and settlement are recorded.
+**v0.2 verified.** The [v0.2.0 release](https://github.com/sunny-stare/KhataStock/releases/tag/v0.2.0)
+records the release revision and links the automated verification.
+Windows, Node 22.14.0, npm 10.9.2 and UTF-8 PostgreSQL 17.9 passed the
+locked install and all 26 tests. The first local PostgreSQL rehearsal used
+Windows-1252, which rejected the rupee symbol in the audit record. The
+rehearsal passed after initializing a UTF-8 cluster. The
+[PostgreSQL guide](postgresql.md) specifies UTF-8 for setup.
+
+- [x] **Migration and opening figures.** A populated v0.1 database
+  retained its opening balance, billed and settled paise and held stock.
+- [x] **Exactly-once keyed retries.** Two tills received HTTP 201 and 409
+  for the last unit. The winning key replayed the original ₹105 receipt.
+  Concurrent ₹50.05 settlement retries both returned HTTP 201 and shared
+  one receipt. Changing a committed request returned HTTP 409. The reprint
+  survived a GST change, and the cancellation reversed the stock and debit.
+- [x] **Rollback and recovery.** A late HTTP 500 rolled back an order,
+  stock, Khata, audit, journal, movement and key. A rerun with the same key
+  succeeded. The restored backup matched five orders, two settlements,
+  six journal entries, seven stock movements and three operation keys.
+  Rebuilt balances were ₹54.95 and ₹75.20, the last-unit SKU kept both held
+  units, and original invoices and retry responses survived the restore.
+- [x] **Browser retry.** Headless Chrome hid a committed checkout and a
+  committed settlement response. The same tab recovered both receipts,
+  including checkout after a reload, with one sale and one settlement.
+
+The restore rehearsal used synthetic data. A shop cutover still requires
+reconciliation of its own backup. The store-wide writer lock and retained
+retry history are operational trade-offs. Track lock waits and history
+size before choosing narrower locks or an archival policy.
+
+**Next independently verifiable task — v0.3.** Define the cashier, manager
+and accountant permissions for checkout, cancellation and export. Verify
+each role's allowed and denied actions through direct API requests.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -85,7 +115,7 @@ The labels below are planning targets, not published versions.
 | B · verification · complete | Automated HTTP tests, CI and measured v0 baseline | The deliberately broken assertion failed CI. The corrected revision passed all 20 tests. See the [baseline](results/README.md). |
 | C · presentation · complete | Accurate diagrams, walkthrough, screenshots and failure guide | The README links the demo and evidence for all 12 repository criteria. |
 | v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | Verified locally and in CI. See the build handoff for import reconciliation, the last-unit race and rollback evidence. |
-| v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Replay checkout and settlement exactly once, rebuild balances and reconcile a restored backup. |
+| v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Verified keyed replay, rebuilt stock and balances, and reconciled a restored backup. See the build handoff. |
 | v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Test permitted and forbidden actions for cashier, manager and accountant, including direct API requests. |
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |

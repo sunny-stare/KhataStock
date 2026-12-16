@@ -1,8 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { randomBytes } = require('node:crypto');
+const { createHash, randomBytes } = require('node:crypto');
+const { execFile } = require('node:child_process');
 const { once } = require('node:events');
+const { mkdtemp, readFile, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
+const { promisify } = require('node:util');
 const { createApp } = require('../server');
 const config = require('../config');
 const inventory = require('../lib/inventory');
@@ -11,7 +16,8 @@ const pricing = require('../lib/pricing');
 const createPool = require('../lib/postgres/pool');
 const createRepository = require('../lib/postgres/repository');
 const migrate = require('../lib/postgres/migrate');
-const { reconcile } = require('../lib/postgres/snapshot');
+const { convert, reconcile } = require('../lib/postgres/snapshot');
+const history = require('../lib/history');
 const fixture = require('../fixtures/demo.json');
 
 const adminUrl = process.env.KHATASTOCK_TEST_DATABASE_URL;
@@ -42,10 +48,12 @@ async function listen(repository, t) {
     server.closeAllConnections();
   }));
   const base = 'http://127.0.0.1:' + server.address().port;
-  return (path, body) => fetch(base + path, {
+  return (path, body, key) => fetch(base + path, {
     signal: AbortSignal.timeout(8000),
     ...(body && {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
+      body: JSON.stringify(body)
     })
   });
 }
@@ -62,9 +70,9 @@ async function waitForBlockedTills(pool) {
   assert.fail('Both independent tills must reach the PostgreSQL lock');
 }
 
-test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
+test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
   skip: !adminUrl && 'Set KHATASTOCK_TEST_DATABASE_URL to a server that permits disposable databases',
-  timeout: 30000
+  timeout: 45000
 }, async t => {
   const admin = createPool(adminUrl);
   const name = 'khatastock_test_' + randomBytes(8).toString('hex');
@@ -84,10 +92,46 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
   await admin.query('CREATE DATABASE ' + name);
   created = true;
 
+  await t.test('upgrades a populated v0.1 database with opening figures', async t => {
+    const upgradeName = name + '_upgrade';
+    const upgradeUrl = new URL(url);
+    upgradeUrl.pathname = '/' + upgradeName;
+    const upgradePool = createPool(upgradeUrl.href);
+    t.after(async () => {
+      await upgradePool.end();
+      await admin.query('DROP DATABASE IF EXISTS ' + upgradeName);
+    });
+    await admin.query('CREATE DATABASE ' + upgradeName);
+    const initialPath = path.join(__dirname, '../database/migrations/001_initial.sql');
+    const sql = (await readFile(initialPath, 'utf8')).replace(/\r\n/g, '\n');
+    await upgradePool.query(`
+      CREATE SCHEMA khatastock;
+      CREATE TABLE khatastock.schema_migrations (name text PRIMARY KEY, sha256 text NOT NULL);
+      ${sql}
+      UPDATE khatastock.store SET initialized = true;
+    `);
+    await upgradePool.query('INSERT INTO khatastock.schema_migrations VALUES ($1, $2)',
+      ['001_initial.sql', createHash('sha256').update(sql).digest('hex')]);
+    const snapshot = {
+      products: [fixture.products[0]],
+      customers: [{ ...fixture.customers[0], openingBalance: 12.34, totalBilled: 56.78, totalSettled: 9.01 }]
+    };
+    for (const [table, [row]] of Object.entries(snapshot)) {
+      await upgradePool.query(`INSERT INTO khatastock.${table} (id, ordinal, record) VALUES ($1, 0, $2)`,
+        [row.id, convert(table, row, true)]);
+    }
+    history.seed(snapshot);
+    assert.deepEqual(await migrate(upgradePool), ['002_history.sql']);
+    const upgraded = await createRepository(upgradePool).read();
+    assert.deepEqual(history.verify(upgraded), history.verify(snapshot));
+    assert.deepEqual(upgraded.journal, snapshot.journal);
+    assert.deepEqual(upgraded.movements, snapshot.movements);
+  });
+
   const repository = createRepository(tillA);
   const { db, issued } = historicalSnapshot();
   await t.test('applies migrations once and reconciles a synthetic historical import', async t => {
-    assert.deepEqual(await migrate(tillA), ['001_initial.sql']);
+    assert.deepEqual(await migrate(tillA), ['001_initial.sql', '002_history.sql']);
     assert.deepEqual(await migrate(tillB), []);
     const invalid = structuredClone(db);
     invalid.settlements[0].amount = 50.051;
@@ -97,6 +141,7 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
 
     const report = await repository.importSnapshot(db);
     assert.deepEqual(report, reconcile(db));
+    history.seed(db);
     assert.deepEqual(await repository.read(), db);
     await assert.rejects(repository.importSnapshot(fixture), /already initialized/);
     assert.deepEqual(report.counts, { products: 4, customers: 2, orders: 3, settlements: 1, auditLog: 1 });
@@ -120,7 +165,7 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
     try {
       await gate.query('BEGIN');
       await gate.query('SELECT singleton FROM khatastock.store WHERE singleton FOR UPDATE');
-      requests = [requestA('/api/orders', body), requestB('/api/orders', body)];
+      requests = [requestA('/api/orders', body, 'till-a'), requestB('/api/orders', body, 'till-b')];
       // Register handlers immediately so a timeout while blocked remains observable.
       requests.forEach(request => request.catch(() => {}));
       await waitForBlockedTills(tillA);
@@ -147,6 +192,15 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
     assert.equal(saved.products[0].reserved, 2);
     assert.equal(saved.customers[0].totalBilled, 105);
     assert.equal(saved.customers[0].balance, 105);
+    const key = responses[0].status === 201 ? 'till-a' : 'till-b';
+    const replay = await requestB('/api/orders', {
+      status: 'pending', paymentMode: 'khata', customerId: 1, items: [{ qty: 1, id: 1 }]
+    }, key);
+    assert.equal(replay.status, 201);
+    assert.deepEqual(await replay.json(), sale);
+    assert.equal((await requestB('/api/orders', { ...body, status: 'completed' }, key)).status, 409);
+    assert.equal((await requestB('/api/orders', body, 'invalid key')).status, 400);
+    assert.deepEqual(await repository.read(), saved);
 
     const invoicePath = '/orders/' + sale.id + '/invoice';
     const original = await (await requestB(invoicePath)).text();
@@ -164,18 +218,34 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
     }
     const dispatched = await requestA('/api/orders/' + sale.id + '/dispatch', {});
     assert.equal(dispatched.status, 200);
-    const settlement = await requestB('/api/customers/1/settle', { amount: '50.05' });
-    assert.equal(settlement.status, 201);
-    assert.equal((await settlement.json()).customer.balance, 54.95);
+    const settlements = await Promise.all([requestA, requestB].map(request =>
+      request('/api/customers/1/settle', { amount: '50.05' }, 'receipt-1')));
+    assert.deepEqual(settlements.map(response => response.status), [201, 201]);
+    const [settlement, settlementReplay] = await Promise.all(settlements.map(response => response.json()));
+    assert.equal(settlement.customer.balance, 54.95);
+    assert.deepEqual(settlementReplay, settlement);
+    assert.equal((await requestA('/api/customers/2/settle', { amount: '50.05' }, 'receipt-1')).status, 409);
+    const settled = await repository.read();
+    assert.equal(settled.settlements.length, before.settlements.length + 1);
+    assert.deepEqual(history.verify(settled).accounts[0], { id: 1, balancePaise: 5495 });
     const cancelled = await requestA('/api/orders/' + sale.id + '/cancel', {});
     assert.equal(cancelled.status, 200);
     const after = await repository.read();
     assert.equal(after.products[0].stock, 3);
     assert.equal(after.products[0].reserved, 2);
     assert.equal(after.customers[0].balance, -50.05);
+    assert.deepEqual(after.journal.slice(-3).map(({ kind, billed, settled }) => [kind, billed, settled]),
+      [['checkout', 10500, 0], ['settlement', 0, 5005], ['cancel', -10500, 0]]);
+    assert.deepEqual(after.movements.slice(-2).map(({ kind, onHand, held }) => [kind, onHand, held]),
+      [['checkout', -1, 0], ['cancel', 1, 0]]);
+    assert.equal(history.verify(after).accounts[0].balancePaise, -5005);
+    const afterCancelReplay = await requestA('/api/orders', body, key);
+    assert.equal(afterCancelReplay.status, 201);
+    assert.deepEqual(await afterCancelReplay.json(), sale);
     t.diagnostic('HTTP_RESULT ' + JSON.stringify({
       scenario: 'PostgreSQL last-unit race', statuses, sellable: 0, charged: 105,
-      settlement: 50.05, invoiceIdentical: true, afterCancellation: after.customers[0].balance
+      settlement: 50.05, invoiceIdentical: true, afterCancellation: after.customers[0].balance,
+      checkoutReplay: 201, concurrentSettlementReplay: [201, 201], changedRequestConflict: 409
     }));
   });
 
@@ -189,7 +259,12 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
         IF EXISTS (SELECT FROM khatastock.orders WHERE id = OLD.next_order_id)
            AND (SELECT stock FROM khatastock.products WHERE id = 1) = 2
            AND (SELECT balance_paise FROM khatastock.customers WHERE id = 1) = 5495
-           AND (SELECT record->>'action' FROM khatastock.audit_log WHERE id = 0) = 'ORDER_CREATED' THEN
+           AND (SELECT record->>'action' FROM khatastock.audit_log WHERE id = 0) = 'ORDER_CREATED'
+           AND EXISTS (SELECT FROM khatastock.operation_keys WHERE key = 'rollback-sale')
+           AND EXISTS (SELECT FROM khatastock.journal
+                       WHERE (record->>'referenceId')::bigint = OLD.next_order_id)
+           AND EXISTS (SELECT FROM khatastock.stock_movements
+                       WHERE (record->>'referenceId')::bigint = OLD.next_order_id) THEN
           RAISE EXCEPTION 'injected late checkout failure' USING ERRCODE = 'P0001';
         END IF;
         RETURN NEW;
@@ -199,7 +274,7 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
       FOR EACH ROW EXECUTE FUNCTION khatastock.fail_checkout();
     `);
     try {
-      const failed = await request('/api/orders', body);
+      const failed = await request('/api/orders', body, 'rollback-sale');
       await failed.text();
       assert.equal(failed.status, 500);
       assert.deepEqual(await createRepository(tillB).read(), before);
@@ -208,11 +283,61 @@ test('PostgreSQL v0.1 import, simultaneous checkout and rollback', {
       await tillA.query('DROP TRIGGER fail_checkout ON khatastock.store');
       await tillA.query('DROP FUNCTION khatastock.fail_checkout()');
     }
-    const retry = await request('/api/orders', body);
+    const retry = await request('/api/orders', body, 'rollback-sale');
     assert.equal(retry.status, 201);
     assert.equal((await retry.json()).id, before.nextOrderId);
     t.diagnostic('HTTP_RESULT ' + JSON.stringify({
       scenario: 'PostgreSQL late write failure', failure: 500, unchanged: true, retry: 201, reusedUncommittedId: true
+    }));
+  });
+
+  await t.test('restores a logical backup and reconciles stock, Khata, invoices and retry keys', async t => {
+    const restoreName = name + '_restored';
+    const restoreUrl = new URL(url);
+    restoreUrl.pathname = '/' + restoreName;
+    const restoredPool = createPool(restoreUrl.href);
+    const backupDir = await mkdtemp(path.join(tmpdir(), 'khatastock-recovery-'));
+    t.after(async () => {
+      await restoredPool.end();
+      await admin.query('DROP DATABASE IF EXISTS ' + restoreName);
+      await rm(backupDir, { recursive: true, force: true });
+    });
+    await admin.query('CREATE DATABASE ' + restoreName);
+    await migrate(restoredPool);
+
+    const backupFile = path.join(backupDir, 'backup.json');
+    async function cli(target, command, ...args) {
+      const { stdout } = await promisify(execFile)(process.execPath, ['scripts/database.js', command, ...args], {
+        cwd: path.join(__dirname, '..'),
+        env: { ...process.env, KHATASTOCK_DATABASE_URL: target.href }
+      });
+      return JSON.parse(stdout);
+    }
+    const backupReport = await cli(url, 'backup', backupFile);
+    const source = await repository.read();
+    const saved = JSON.parse(await readFile(backupFile, 'utf8'));
+    assert.deepEqual(saved, source);
+    const restored = createRepository(restoredPool);
+    const damaged = structuredClone(saved);
+    damaged.movements[0].onHand++;
+    await assert.rejects(restored.importSnapshot(damaged), /Rebuilt movements differs/);
+    await cli(restoreUrl, 'import', backupFile);
+    assert.deepEqual(await cli(restoreUrl, 'verify'), backupReport);
+    assert.deepEqual(await restored.read(), source);
+    await assert.rejects(restoredPool.query('DELETE FROM khatastock.journal'), /append-only/);
+
+    const request = await listen(restored, t);
+    const checkout = await request('/api/orders',
+      { items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata' }, 'rollback-sale');
+    const settlement = await request('/api/customers/1/settle', { amount: '50.05' }, 'receipt-1');
+    assert.equal(checkout.status, 201);
+    assert.equal(settlement.status, 201);
+    assert.equal((await checkout.json()).id, source.nextOrderId - 1);
+    assert.equal((await settlement.json()).settlement.id, source.nextSettlementId - 1);
+    assert.deepEqual(await restored.read(), source);
+    t.diagnostic('HTTP_RESULT ' + JSON.stringify({
+      scenario: 'PostgreSQL logical backup restore', reconciled: true, checkoutReplay: 201,
+      settlementReplay: 201, counts: backupReport.counts, history: backupReport.history
     }));
   });
 });
