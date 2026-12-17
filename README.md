@@ -88,8 +88,8 @@ time.
 
 Use `npm run demo` on loopback with the built-in fictional records for
 screenshots, testing and evaluation. Keep real orders, credentials and the
-inherited database out of demos and artifacts. Staff authentication and
-payment-provider confirmation are planned.
+inherited database out of demos and artifacts. Individual staff accounts
+and payment-provider confirmation are planned.
 
 | Failure | What you may see | Impact | Recovery |
 |---|---|---|---|
@@ -108,9 +108,31 @@ the app uses the migrated and imported PostgreSQL store. Configure shop
 details in config.js before issuing invoices. Keep local JSON mode to one
 process and back up persistent records before migration. [PostgreSQL setup](docs/postgresql.md)
 
-Export is disabled by default. If you need a local export, generate a fresh
-token with at least 32 random bytes and set `KHATASTOCK_EXPORT_TOKEN` outside
+With staff permissions inactive, export requires a separate local token.
+Generate a fresh token with at least 32 random bytes and set
+`KHATASTOCK_EXPORT_TOKEN` outside
 Git. Restart and send the token only in the `Authorization: Bearer <token>`
 header on `GET /api/admin/export`. Retire any previously deployed embedded
 key and rotate affected credentials. Keep exported records and tokens out of
 logs, screenshots and commits.
+
+### Staff permissions pilot
+
+Set any of `KHATASTOCK_CASHIER_TOKEN`, `KHATASTOCK_MANAGER_TOKEN` and
+`KHATASTOCK_ACCOUNTANT_TOKEN` outside Git and restart. Generate a distinct
+hex token from 32 random bytes for each configured role. A role with a blank
+token has no credentials in this mode. Send the selected role's token in the
+`Authorization: Bearer <token>` header.
+
+| Direct API action | Cashier | Manager | Accountant |
+|---|:---:|:---:|:---:|
+| Checkout · `POST /api/orders` | Allow | Allow | Deny |
+| Cancel · `POST /api/orders/:id/cancel` | Deny | Allow | Deny |
+| Full export · `GET /api/admin/export` | Deny | Deny | Allow |
+
+In staff mode, missing or invalid credentials receive HTTP 401 and valid
+credentials outside the permission matrix receive HTTP 403. Only the
+accountant credential authorizes export in staff mode. The pilot covers
+these three routes. Other endpoints still rely on loopback access. Use
+staff mode with a direct API client. The browser demo uses local mode with
+all three staff token settings blank.

@@ -34,9 +34,17 @@ function recordHttp(t, scenario, results) {
   t.diagnostic('HTTP_RESULT ' + JSON.stringify({ scenario, ...results }));
 }
 
-async function withDemo(token, check) {
+async function withDemo(token, check, staff = {}) {
   const child = spawn(process.execPath, [require.resolve('../server'), '--demo'], {
-    env: { ...process.env, PORT: '0', KHATASTOCK_EXPORT_TOKEN: token },
+    env: {
+      ...process.env,
+      PORT: '0',
+      KHATASTOCK_EXPORT_TOKEN: token,
+      KHATASTOCK_CASHIER_TOKEN: '',
+      KHATASTOCK_MANAGER_TOKEN: '',
+      KHATASTOCK_ACCOUNTANT_TOKEN: '',
+      ...staff
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
     timeout: 20000
   });
@@ -82,6 +90,74 @@ test('only a valid bearer token exports the isolated demo', async t => {
 const khataCart = {
   items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata', status: 'pending'
 };
+
+test('staff permissions apply to direct checkout, cancellation and export requests', async () => {
+  const [cashier, manager, accountant, legacy, unknown] =
+    Array.from({ length: 5 }, () => randomBytes(32).toString('hex'));
+
+  await withDemo(legacy, async request => {
+    async function call(path, status, { token, body, key, headers = {} } = {}) {
+      const response = await request('/api' + path, {
+        method: body ? 'POST' : 'GET',
+        body: body && JSON.stringify(body),
+        headers: {
+          ...headers,
+          ...(body && { 'Content-Type': 'application/json' }),
+          ...(token && { Authorization: 'Bearer ' + token }),
+          ...(key && { 'Idempotency-Key': key })
+        }
+      });
+      assert.equal(response.status, status, path);
+      if (status === 401) assert.equal(response.headers.get('www-authenticate'), 'Bearer');
+      if (path.startsWith('/admin/export')) assert.equal(response.headers.get('cache-control'), 'no-store');
+      return response;
+    }
+
+    const exportPath = '/admin/export';
+    const snapshot = async () => (await call(exportPath, 200, { token: accountant })).json();
+    const checkout = (status, token, key) => call('/orders', status, { token, key, body: khataCart });
+    const cancel = (id, status, token) => call('/orders/' + id + '/cancel', status, { token, body: {} });
+
+    await call(exportPath, 401);
+    await call(exportPath + '?key=' + accountant, 401);
+    await call(exportPath, 401, { token: legacy });
+    await call(exportPath, 403, { token: cashier });
+    await call(exportPath, 403, { token: manager });
+    await call('/orders', 401, { body: khataCart, headers: { 'X-Staff-Role': 'manager' } });
+    await checkout(401, unknown);
+    await checkout(403, accountant, 'staff-checkout');
+    assert.deepEqual(await snapshot(), fixture);
+
+    const sale = await (await checkout(201, cashier, 'staff-checkout')).json();
+    assert.equal(sale.total, 105);
+    const charged = await snapshot();
+    await checkout(401, undefined, 'staff-checkout');
+    await checkout(403, accountant, 'staff-checkout');
+    assert.deepEqual(await (await checkout(201, cashier, 'staff-checkout')).json(), sale);
+    await cancel(sale.id, 401);
+    await cancel(sale.id, 403, cashier);
+    await cancel(sale.id, 403, accountant);
+    assert.deepEqual(await snapshot(), charged);
+
+    assert.equal((await (await cancel(sale.id, 200, manager)).json()).status, 'cancelled');
+    const managerSale = await (await checkout(201, manager, 'manager-checkout')).json();
+    assert.equal(managerSale.total, 105);
+  }, {
+    KHATASTOCK_CASHIER_TOKEN: cashier,
+    KHATASTOCK_MANAGER_TOKEN: manager,
+    KHATASTOCK_ACCOUNTANT_TOKEN: accountant
+  });
+});
+
+test('staff configuration rejects malformed and shared credentials', () => {
+  const { configuredStaffRole } = require('../lib/staff-access');
+  assert.throws(() => configuredStaffRole({ KHATASTOCK_CASHIER_TOKEN: 'short' }), /64-character hex token/);
+  const token = randomBytes(32).toString('hex');
+  assert.throws(() => configuredStaffRole({
+    KHATASTOCK_CASHIER_TOKEN: token,
+    KHATASTOCK_MANAGER_TOKEN: token
+  }), /distinct tokens/);
+});
 
 test('two fresh demo sessions reproduce the same sale, settlement and reversal', async t => {
   for (let session = 1; session <= 2; session++) {

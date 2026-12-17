@@ -1,6 +1,7 @@
 var express = require('express');
 var dates = require('../lib/dates');
 var { readRoute, writeRoute, reply } = require('../lib/repository-route');
+var { requireRole } = require('../lib/staff-access');
 var appendAudit = require('../lib/audit');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
@@ -31,7 +32,7 @@ router.get('/orders/:id', readRoute(function (req, res, db) {
   res.json(o);
 }));
 
-router.post('/orders', writeRoute(function (req, db) {
+router.post('/orders', requireRole('cashier', 'manager'), writeRoute(function (req, db) {
   var body = req.body || {};
   var cart = inventory.resolveItems(db.products, body.items);
   if (cart.error) return reply(400, { error: cart.error });
@@ -111,7 +112,7 @@ router.post('/orders/:id/dispatch', writeRoute(function (req, db) {
   return reply(200, order);
 }));
 
-router.post('/orders/:id/cancel', writeRoute(function (req, db) {
+router.post('/orders/:id/cancel', requireRole('manager'), writeRoute(function (req, db) {
   var reason = (req.body && req.body.reason) ? req.body.reason : 'Cancelled from order desk';
   var result = orders.cancel(db, req.params.id, reason);
 

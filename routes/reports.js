@@ -2,6 +2,7 @@ var express = require('express');
 var crypto = require('node:crypto');
 var config = require('../config');
 var { readRoute } = require('../lib/repository-route');
+var { requireRole } = require('../lib/staff-access');
 var reports = require('../lib/reports');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
@@ -41,6 +42,7 @@ router.post('/pricing/preview', readRoute(function (req, res, db) {
 
 router.get('/admin/export', function (req, res, next) {
   res.set('Cache-Control', 'no-store');
+  if (req.app.locals.staffRole) return next();
   var token = process.env.KHATASTOCK_EXPORT_TOKEN;
   if (!token || !token.trim()) return res.sendStatus(403);
   var expected = Buffer.from('Bearer ' + token);
@@ -49,7 +51,7 @@ router.get('/admin/export', function (req, res, next) {
     return res.sendStatus(403);
   }
   next();
-}, readRoute(function (req, res, db) {
+}, requireRole('accountant'), readRoute(function (req, res, db) {
   res.json(db);
 }));
 

@@ -11,15 +11,17 @@ var store = require('./lib/store');
 var orders = require('./lib/orders');
 var invoice = require('./lib/invoice');
 var { readRoute } = require('./lib/repository-route');
+var { configuredStaffRole } = require('./lib/staff-access');
 
 var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
 var customerRoutes = require('./routes/customers');
 var reportRoutes = require('./routes/reports');
 
-function createApp(repository = store) {
+function createApp(repository = store, staffRole = configuredStaffRole()) {
   var app = express();
   app.locals.repository = repository;
+  app.locals.staffRole = staffRole;
   app.use(bodyParser.json());
   app.use(express.static(path.join(__dirname, 'public')));
 
@@ -38,6 +40,7 @@ function createApp(repository = store) {
 }
 
 async function start() {
+  var staffRole = configuredStaffRole();
   var url = process.env.KHATASTOCK_DATABASE_URL;
   var postgres = !config.demo && url;
   var repository = store;
@@ -52,7 +55,7 @@ async function start() {
     }
   }
   var mode = config.demo ? 'in-memory demo' : (postgres ? 'PostgreSQL' : 'local database');
-  var app = createApp(repository);
+  var app = createApp(repository, staffRole);
   app.listen(config.port, '127.0.0.1', function () {
     console.log('KhataStock (' + mode + ') listening on http://127.0.0.1:' + this.address().port);
   });
@@ -63,7 +66,7 @@ if (require.main === module) {
     console.error(error.code ? 'PostgreSQL startup failed (' + error.code + '). Check connection and migrations.' : error.message);
     process.exitCode = 1;
   });
+} else {
+  module.exports = createApp();
+  module.exports.createApp = createApp;
 }
-
-module.exports = createApp();
-module.exports.createApp = createApp;

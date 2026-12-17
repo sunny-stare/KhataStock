@@ -90,9 +90,27 @@ reconciliation of its own backup. The store-wide writer lock and retained
 retry history are operational trade-offs. Track lock waits and history
 size before choosing narrower locks or an archival policy.
 
-**Next independently verifiable task — v0.3.** Define the cashier, manager
-and accountant permissions for checkout, cancellation and export. Verify
-each role's allowed and denied actions through direct API requests.
+**v0.3 started in the staff-permissions commit based on `f4e68fe`.**
+The [staff permissions pilot](../README.md#staff-permissions-pilot) uses
+distinct, opt-in role tokens for direct API requests. Cashiers and managers
+can check out. Managers can cancel. Accountants can export. Local mode
+continues to support the browser demo.
+
+- [x] **Direct API permissions.** Synthetic HTTP tests exercised all nine
+  role and action combinations, missing and invalid tokens, a client-supplied
+  role header, the legacy export token and denied checkout retries. Exports
+  verified that denied writes left stock, Khata and retry history intact.
+  Configuration tests rejected malformed and shared credentials.
+
+On Windows with Node 22.14.0 and npm 10.9.2, the locked install succeeded
+and 22 tests passed. The PostgreSQL integration suite was skipped because
+no disposable test database was configured.
+
+**Next independently verifiable task — v0.3.** Add individual staff identity
+and sign-in, then protect the remaining data routes and invoice URLs. Verify
+an unauthenticated request is denied and a signed-in manager's cancellation
+is attributable to that staff account. Session management and credential
+rotation for individual accounts are open decisions.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
