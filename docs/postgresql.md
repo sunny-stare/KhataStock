@@ -1,9 +1,10 @@
-# PostgreSQL v0.2
+# PostgreSQL setup
 
 Use PostgreSQL 17 with a disposable database for the first rehearsal. Create
 an empty UTF-8 database and set `KHATASTOCK_DATABASE_URL` in the shell or ignored
 `.env` file. The account needs permission to create the `khatastock` schema and
-its tables. Run these commands from the repository root.
+its tables. Configure [staff accounts](../README.md#staff-accounts) before
+starting the app. Run these commands from the repository root.
 
 ```sh
 npm ci

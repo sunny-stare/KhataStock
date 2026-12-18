@@ -98,17 +98,17 @@ router.post('/orders', requireRole('cashier', 'manager'), writeRoute(function (r
     totals: totals
   });
 
-  appendAudit(db, 'ORDER_CREATED', 'Order #' + order.id + ' (' + customerName + ') ₹' + order.total.toFixed(2));
+  appendAudit(db, 'ORDER_CREATED', 'Order #' + order.id + ' (' + customerName + ') ₹' + order.total.toFixed(2), req.staff);
 
   return reply(201, order);
 }, { kind: 'checkout', keyed: true }));
 
-router.post('/orders/:id/dispatch', writeRoute(function (req, db) {
+router.post('/orders/:id/dispatch', requireRole('cashier', 'manager'), writeRoute(function (req, db) {
   var order = orders.get(db, req.params.id);
   if (!order) return reply(404, { error: 'Order not found' });
   if (order.status !== 'pending') return reply(409, { error: 'Only pending orders can be dispatched' });
   order.status = 'completed';
-  appendAudit(db, 'ORDER_DISPATCHED', 'Order #' + order.id + ' dispatched');
+  appendAudit(db, 'ORDER_DISPATCHED', 'Order #' + order.id + ' dispatched', req.staff);
   return reply(200, order);
 }));
 
@@ -120,7 +120,7 @@ router.post('/orders/:id/cancel', requireRole('manager'), writeRoute(function (r
     return reply(400, { error: result.error });
   }
 
-  appendAudit(db, 'ORDER_CANCELLED', 'Order #' + result.order.id + ' cancelled');
+  appendAudit(db, 'ORDER_CANCELLED', 'Order #' + result.order.id + ' cancelled', req.staff);
 
   return reply(200, result.order);
 }, { kind: 'cancel' }));

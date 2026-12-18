@@ -38,8 +38,8 @@ function historicalSnapshot() {
   return { db, issued };
 }
 
-async function listen(repository, t) {
-  const app = createApp(repository);
+async function listen(repository, t, accounts = null) {
+  const app = createApp(repository, null, accounts);
   app.set('env', 'test');
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -48,11 +48,16 @@ async function listen(repository, t) {
     server.closeAllConnections();
   }));
   const base = 'http://127.0.0.1:' + server.address().port;
-  return (path, body, key) => fetch(base + path, {
+  return (path, body, key, cookie) => fetch(base + path, {
     signal: AbortSignal.timeout(8000),
     ...(body && {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-KhataStock-Request': '1',
+        ...(key && { 'Idempotency-Key': key }),
+        ...(cookie && { Cookie: cookie })
+      },
       body: JSON.stringify(body)
     })
   });
@@ -335,6 +340,20 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     assert.equal((await checkout.json()).id, source.nextOrderId - 1);
     assert.equal((await settlement.json()).settlement.id, source.nextSettlementId - 1);
     assert.deepEqual(await restored.read(), source);
+
+    const key = randomBytes(32).toString('hex');
+    const hash = createHash('sha256').update(key).digest();
+    const accounts = new Map([['qa-manager', { staff: { id: 'qa-manager', role: 'manager' }, hash }]]);
+    const signedRequest = await listen(restored, t, accounts);
+    const session = await signedRequest('/api/staff/session', { id: 'qa-manager', key });
+    assert.equal(session.status, 200);
+    const cookie = session.headers.get('set-cookie').split(';')[0];
+    const cancel = await signedRequest('/api/orders/' + (source.nextOrderId - 1) + '/cancel', {}, undefined, cookie);
+    assert.equal(cancel.status, 200);
+    const { auditLog } = await createRepository(restoredPool).read();
+    assert.deepEqual([auditLog[0].action, auditLog[0].staffId, auditLog[0].role],
+      ['ORDER_CANCELLED', 'qa-manager', 'manager']);
+
     t.diagnostic('HTTP_RESULT ' + JSON.stringify({
       scenario: 'PostgreSQL logical backup restore', reconciled: true, checkoutReplay: 201,
       settlementReplay: 201, counts: backupReport.counts, history: backupReport.history

@@ -2,11 +2,18 @@ var allProducts = [];
 var cartQuantities = {}; // productId -> qty
 var activeCategory = 'all';
 var customersList = [];
+var signedInStaff = null;
+
+function escapeHtml(value) {
+  var entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, function (character) { return entities[character]; });
+}
 
 function get(url, cb) {
   var x = new XMLHttpRequest();
   x.open('GET', url);
   x.onload = function () {
+    if (x.status === 401) return window.location.reload();
     try {
       cb(JSON.parse(x.responseText), x.status);
     } catch (e) {
@@ -24,6 +31,7 @@ function post(url, data, cb, key) {
   };
   x.ontimeout = x.onerror;
   x.setRequestHeader('Content-Type', 'application/json');
+  x.setRequestHeader('X-KhataStock-Request', '1');
   if (key) {
     x.setRequestHeader('Idempotency-Key', key);
     x.timeout = 15000;
@@ -40,12 +48,16 @@ function post(url, data, cb, key) {
   x.send(JSON.stringify(data));
 }
 
+function operationSlot(kind) {
+  return 'khatastock.pending.' + (signedInStaff ? signedInStaff.id + ':' : '') + kind;
+}
+
 function pendingOperation(kind) {
-  return JSON.parse(sessionStorage.getItem('khatastock.pending.' + kind) || 'null');
+  return JSON.parse(sessionStorage.getItem(operationSlot(kind)) || 'null');
 }
 
 function postOperation(kind, url, data, cb) {
-  var slot = 'khatastock.pending.' + kind;
+  var slot = operationSlot(kind);
   var request = JSON.stringify([url, data]);
   var pending = pendingOperation(kind);
   if (pending && pending.request !== request) {
@@ -60,7 +72,8 @@ function postOperation(kind, url, data, cb) {
     sessionStorage.setItem(slot, JSON.stringify(pending));
   }
   post(url, data, function (status, result) {
-    if (status > 0 && status < 500) sessionStorage.removeItem(slot);
+    if (status === 401) return window.location.reload();
+    if (status > 0 && status < 500 && status !== 403) sessionStorage.removeItem(slot);
     if (status === 0 || status >= 500) {
       result = { error: 'The result is unconfirmed. Retry to use the original submission.' };
     }
@@ -134,25 +147,25 @@ function renderCatalogTable() {
     if (sellable <= 0) {
       stockBadge = '<span class="stock-pill out">Out of Stock (0)</span>';
     } else if (sellable <= 2) {
-      stockBadge = '<span class="stock-pill low">' + sellable + ' Left (Low)</span>';
+      stockBadge = '<span class="stock-pill low">' + escapeHtml(sellable) + ' Left (Low)</span>';
     } else {
-      stockBadge = '<span class="stock-pill in">' + sellable + ' Available</span>';
+      stockBadge = '<span class="stock-pill in">' + escapeHtml(sellable) + ' Available</span>';
     }
 
-    var reservedNote = p.reserved ? '<div class="prod-cat">Physical: ' + p.stock + ' · Reserved: ' + p.reserved + '</div>' : '';
+    var reservedNote = p.reserved ? '<div class="prod-cat">Physical: ' + escapeHtml(p.stock) + ' · Reserved: ' + escapeHtml(p.reserved) + '</div>' : '';
     var curQty = cartQuantities[p.id] || 0;
 
     html += '<tr>' +
-      '<td><div><span class="sku-code">' + p.sku + '</span><span class="prod-name">' + p.name + '</span></div>' +
-      '<div class="prod-cat">' + p.category + ' · per ' + (p.unit || 'unit') + '</div></td>' +
-      '<td><span class="hsn-badge">HSN ' + p.hsn + '</span><span class="gst-badge">' + p.gstPercent + '% GST</span></td>' +
+      '<td><div><span class="sku-code">' + escapeHtml(p.sku) + '</span><span class="prod-name">' + escapeHtml(p.name) + '</span></div>' +
+      '<div class="prod-cat">' + escapeHtml(p.category) + ' · per ' + escapeHtml(p.unit || 'unit') + '</div></td>' +
+      '<td><span class="hsn-badge">HSN ' + escapeHtml(p.hsn) + '</span><span class="gst-badge">' + escapeHtml(p.gstPercent) + '% GST</span></td>' +
       '<td class="r"><strong>' + fmtMoney(p.price) + '</strong></td>' +
       '<td class="r">' + stockBadge + reservedNote + '</td>' +
       '<td class="c">' +
       '<div class="qty-stepper">' +
-      '<button type="button" class="qty-btn" onclick="stepQty(' + p.id + ', -1)">-</button>' +
-      '<input type="number" min="0" value="' + curQty + '" id="qty-' + p.id + '" onchange="onQtyInput(' + p.id + ', this.value)">' +
-      '<button type="button" class="qty-btn" onclick="stepQty(' + p.id + ', 1)">+</button>' +
+      '<button type="button" class="qty-btn" data-step="-1" data-id="' + Number(p.id) + '">-</button>' +
+      '<input type="number" min="0" value="' + escapeHtml(curQty) + '" id="qty-' + Number(p.id) + '" data-qty-id="' + Number(p.id) + '">' +
+      '<button type="button" class="qty-btn" data-step="1" data-id="' + Number(p.id) + '">+</button>' +
       '</div>' +
       '</td>' +
       '</tr>';
@@ -228,7 +241,7 @@ function updateCartPreview() {
   for (var j = 0; j < items.length; j++) {
     var it = items[j];
     miniHtml += '<div class="cart-mini-item">' +
-      '<span>' + it.name + ' &times; ' + it.qty + '</span>' +
+      '<span>' + escapeHtml(it.name) + ' &times; ' + escapeHtml(it.qty) + '</span>' +
       '<strong>' + fmtMoney(it.price * it.qty) + '</strong>' +
       '</div>';
   }
@@ -279,8 +292,8 @@ function loadCustomersDropdown() {
 
     for (var i = 0; i < customersList.length; i++) {
       var c = customersList[i];
-      posOpts += '<option value="' + c.id + '">' + c.name + ' (' + c.type + ' · Due: ' + fmtMoney(c.balance) + ')</option>';
-      settleOpts += '<option value="' + c.id + '">' + c.name + ' (Due: ' + fmtMoney(c.balance) + ')</option>';
+      posOpts += '<option value="' + Number(c.id) + '">' + escapeHtml(c.name) + ' (' + escapeHtml(c.type) + ' · Due: ' + fmtMoney(c.balance) + ')</option>';
+      settleOpts += '<option value="' + Number(c.id) + '">' + escapeHtml(c.name) + ' (Due: ' + fmtMoney(c.balance) + ')</option>';
     }
 
     posSelect.innerHTML = posOpts;
@@ -307,29 +320,29 @@ function loadOrders() {
     for (var i = 0; i < data.length; i++) {
       var o = data[i];
       var itemSummary = (o.items || []).map(function (it) {
-        return it.name + ' (' + it.qty + ')';
+        return it.name + ' (' + escapeHtml(it.qty) + ')';
       }).join(', ');
 
-      var st = o.status || 'completed';
-      var cancelBtn = st !== 'cancelled'
-        ? ' <button type="button" class="btn btn-danger-outline" onclick="cancelOrder(' + o.id + ')">Cancel</button>'
+      var st = ['pending', 'cancelled'].includes(o.status) ? o.status : 'completed';
+      var cancelBtn = st !== 'cancelled' && (!signedInStaff || signedInStaff.role === 'manager')
+        ? ' <button type="button" class="btn btn-danger-outline" data-cancel-id="' + Number(o.id) + '">Cancel</button>'
         : '';
 
       html += '<tr>' +
-        '<td><strong>#' + o.id + '</strong></td>' +
-        '<td>' + o.date + '</td>' +
-        '<td><strong>' + (o.customer || 'Walk-in') + '</strong></td>' +
-        '<td style="max-width:260px;font-size:12px;color:#475569">' + itemSummary + '</td>' +
-        '<td><span class="sku-code">' + (o.paymentMode || 'cash').toUpperCase() + '</span></td>' +
-        '<td>' + (o.coupon ? '<span class="gst-badge">' + o.coupon + '</span>' : '<span style="color:#94a3b8">-</span>') + '</td>' +
+        '<td><strong>#' + Number(o.id) + '</strong></td>' +
+        '<td>' + escapeHtml(o.date) + '</td>' +
+        '<td><strong>' + escapeHtml((o.customer || 'Walk-in')) + '</strong></td>' +
+        '<td style="max-width:260px;font-size:12px;color:#475569">' + escapeHtml(itemSummary) + '</td>' +
+        '<td><span class="sku-code">' + escapeHtml((o.paymentMode || 'cash').toUpperCase()) + '</span></td>' +
+        '<td>' + (o.coupon ? '<span class="gst-badge">' + escapeHtml(o.coupon) + '</span>' : '<span style="color:#94a3b8">-</span>') + '</td>' +
         '<td class="r">' + fmtMoney(o.subtotal) + '</td>' +
         '<td class="r" style="color:#15803d">' + (o.discount ? '-' + fmtMoney(o.discount) : '₹0.00') + '</td>' +
         '<td class="r">' + fmtMoney(o.tax) + '</td>' +
         '<td class="r"><strong>' + fmtMoney(o.total) + '</strong></td>' +
         '<td><span class="status-pill ' + st + '">' + st + '</span></td>' +
         '<td class="r" style="white-space:nowrap">' +
-        '<a class="btn-link" href="/orders/' + o.id + '/invoice" target="_blank">Invoice &nearr;</a>' +
-        (st === 'pending' ? ' <button type="button" class="btn" onclick="dispatchOrder(' + o.id + ')">Dispatch</button>' : '') +
+        '<a class="btn-link" href="/orders/' + Number(o.id) + '/invoice" target="_blank">Invoice &nearr;</a>' +
+        (st === 'pending' && signedInStaff?.role !== 'accountant' ? ' <button type="button" class="btn" data-dispatch-id="' + Number(o.id) + '">Dispatch</button>' : '') +
         cancelBtn +
         '</td>' +
         '</tr>';
@@ -375,15 +388,15 @@ function renderKhataTable(customers, settlements) {
     var c = customers[i];
     var balColor = c.balance > 0 ? '#b91c1c' : '#15803d';
     html += '<tr>' +
-      '<td><strong>' + c.name + '</strong><div class="prod-cat">' + c.phone + '</div></td>' +
-      '<td><span class="sku-code">' + c.type + '</span>' +
-      (c.gstin ? '<div class="prod-cat">' + c.gstin + '</div>' : '') + '</td>' +
+      '<td><strong>' + escapeHtml(c.name) + '</strong><div class="prod-cat">' + escapeHtml(c.phone) + '</div></td>' +
+      '<td><span class="sku-code">' + escapeHtml(c.type) + '</span>' +
+      (c.gstin ? '<div class="prod-cat">' + escapeHtml(c.gstin) + '</div>' : '') + '</td>' +
       '<td class="r">' + fmtMoney(c.creditLimit) + '</td>' +
       '<td class="r">' + fmtMoney(c.openingBalance) + '</td>' +
       '<td class="r">' + fmtMoney(c.totalBilled) + '</td>' +
-      '<td class="r">' + String(c.totalSettled) + '</td>' +
+      '<td class="r">' + escapeHtml(String(c.totalSettled)) + '</td>' +
       '<td class="r"><strong style="color:' + balColor + '">' + fmtMoney(c.balance) + '</strong></td>' +
-      '<td class="r"><button type="button" class="btn btn-ghost btn-sm" onclick="prefillSettlement(' + c.id + ')">Settle</button></td>' +
+      '<td class="r">' + (signedInStaff?.role === 'accountant' ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-settle-id="' + Number(c.id) + '">Settle</button>') + '</td>' +
       '</tr>';
   }
   document.querySelector('#customers-table tbody').innerHTML = html;
@@ -392,8 +405,8 @@ function renderKhataTable(customers, settlements) {
   for (var j = 0; j < settlements.length; j++) {
     var s = settlements[j];
     feedHtml += '<div class="settlement-card">' +
-      '<div class="settlement-card-top"><span>' + s.customerName + '</span><span style="color:#15803d">+' + fmtMoney(s.amount) + '</span></div>' +
-      '<div class="settlement-card-sub">' + s.date + ' · ' + String(s.mode).toUpperCase() + ' · ' + (s.note || '') + '</div>' +
+      '<div class="settlement-card-top"><span>' + escapeHtml(s.customerName) + '</span><span style="color:#15803d">+' + fmtMoney(s.amount) + '</span></div>' +
+      '<div class="settlement-card-sub">' + escapeHtml(s.date) + ' · ' + escapeHtml(String(s.mode).toUpperCase()) + ' · ' + escapeHtml((s.note || '')) + '</div>' +
       '</div>';
   }
   document.getElementById('settlements-list').innerHTML = feedHtml || '<div class="prod-cat">No settlements logged yet.</div>';
@@ -415,19 +428,19 @@ function renderInventoryAuditTable() {
     } else if (sellable <= 2) {
       health = '<span class="stock-pill low">Critical (1-2 Left)</span>';
     } else if (sellable <= p.reorderLevel) {
-      health = '<span class="stock-pill low">Below Reorder (' + p.reorderLevel + ')</span>';
+      health = '<span class="stock-pill low">Below Reorder (' + escapeHtml(p.reorderLevel) + ')</span>';
     }
 
     html += '<tr>' +
-      '<td><span class="sku-code">' + p.sku + '</span></td>' +
-      '<td><strong>' + p.name + '</strong></td>' +
-      '<td>' + p.category + '</td>' +
-      '<td><span class="hsn-badge">' + p.hsn + '</span></td>' +
-      '<td class="r">' + p.gstPercent + '%</td>' +
+      '<td><span class="sku-code">' + escapeHtml(p.sku) + '</span></td>' +
+      '<td><strong>' + escapeHtml(p.name) + '</strong></td>' +
+      '<td>' + escapeHtml(p.category) + '</td>' +
+      '<td><span class="hsn-badge">' + escapeHtml(p.hsn) + '</span></td>' +
+      '<td class="r">' + escapeHtml(p.gstPercent) + '%</td>' +
       '<td class="r">' + fmtMoney(p.price) + '</td>' +
-      '<td class="r">' + p.stock + '</td>' +
-      '<td class="r">' + (p.reserved || 0) + '</td>' +
-      '<td class="r"><strong>' + sellable + '</strong></td>' +
+      '<td class="r">' + escapeHtml(p.stock) + '</td>' +
+      '<td class="r">' + escapeHtml((p.reserved || 0)) + '</td>' +
+      '<td class="r"><strong>' + escapeHtml(sellable) + '</strong></td>' +
       '<td>' + health + '</td>' +
       '</tr>';
   }
@@ -459,10 +472,10 @@ function loadGstReconciliation() {
       var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
 
       html += '<tr>' +
-        '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
-        '<td>' + r.date + '</td>' +
-        '<td>' + r.customer + '</td>' +
-        '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
+        '<td><a class="btn-link" href="/orders/' + Number(r.orderId) + '/invoice" target="_blank">#' + Number(r.orderId) + ' &nearr;</a></td>' +
+        '<td>' + escapeHtml(r.date) + '</td>' +
+        '<td>' + escapeHtml(r.customer) + '</td>' +
+        '<td>' + (r.coupon ? '<span class="gst-badge">' + escapeHtml(r.coupon) + '</span>' : '-') + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerSubtotal) + '</td>' +
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerTax) + '</td>' +
@@ -575,8 +588,8 @@ document.getElementById('place').onclick = function () {
     if (status === 201) {
       cartQuantities = {};
       msg.className = 'ok';
-      msg.innerHTML = '<strong>Order #' + res.id + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
-        ' &middot; <a href="/orders/' + res.id + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
+      msg.innerHTML = '<strong>Order #' + Number(res.id) + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
+        ' &middot; <a href="/orders/' + Number(res.id) + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
       loadProducts();
       updateCartPreview();
       loadDashboardSummary();
@@ -628,14 +641,61 @@ document.getElementById('btn-record-settlement').onclick = function () {
   });
 };
 
-// Initial boot
-if (pendingOperation('checkout')) {
-  document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
+document.addEventListener('click', function (event) {
+  var button = event.target.closest('button');
+  if (!button) return;
+  var data = button.dataset;
+  if (data.step) stepQty(Number(data.id), Number(data.step));
+  if (data.cancelId) cancelOrder(Number(data.cancelId));
+  if (data.dispatchId) dispatchOrder(Number(data.dispatchId));
+  if (data.settleId) prefillSettlement(Number(data.settleId));
+});
+document.addEventListener('change', function (event) {
+  var id = event.target.dataset.qtyId;
+  if (id) onQtyInput(Number(id), event.target.value);
+});
+
+document.getElementById('staff-form').onsubmit = function (event) {
+  event.preventDefault();
+  var key = document.getElementById('staff-key');
+  post('/api/staff/session', { id: document.getElementById('staff-id').value, key: key.value }, function (status, response) {
+    if (status === 200) return window.location.reload();
+    document.getElementById('staff-message').textContent = response.error || 'Sign-in failed';
+  });
+  key.value = '';
+};
+document.getElementById('staff-sign-out').onclick = function () {
+  post('/api/staff/sign-out', {}, function (status) {
+    if (status === 204) window.location.reload();
+  });
+};
+
+get('/api/staff/session', function (session) {
+  if (!session) return;
+  if (session.required && !session.staff) {
+    document.getElementById('staff-sign-in').hidden = false;
+    document.getElementById('staff-id').focus();
+    return;
+  }
+  signedInStaff = session.staff;
+  document.getElementById('staff-sign-out').hidden = !signedInStaff;
+  document.getElementById('register').hidden = false;
+  if (signedInStaff?.role === 'accountant') {
+    document.getElementById('place').hidden = true;
+    document.getElementById('btn-record-settlement').hidden = true;
+  }
+  startRegister();
+});
+
+function startRegister() {
+  if (pendingOperation('checkout')) {
+    document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
+  }
+  if (pendingOperation('settlement')) {
+    document.getElementById('khata-msg').textContent = 'An earlier settlement is unconfirmed. Submit to retry it.';
+  }
+  loadProducts();
+  loadCustomersDropdown();
+  loadDashboardSummary();
+  loadGstReconciliation();
 }
-if (pendingOperation('settlement')) {
-  document.getElementById('khata-msg').textContent = 'An earlier settlement is unconfirmed. Submit to retry it.';
-}
-loadProducts();
-loadCustomersDropdown();
-loadDashboardSummary();
-loadGstReconciliation();

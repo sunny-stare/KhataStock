@@ -42,7 +42,7 @@ router.post('/pricing/preview', readRoute(function (req, res, db) {
 
 router.get('/admin/export', function (req, res, next) {
   res.set('Cache-Control', 'no-store');
-  if (req.app.locals.staffRole) return next();
+  if (req.app.locals.staffAccounts || req.app.locals.staffRole) return next();
   var token = process.env.KHATASTOCK_EXPORT_TOKEN;
   if (!token || !token.trim()) return res.sendStatus(403);
   var expected = Buffer.from('Bearer ' + token);

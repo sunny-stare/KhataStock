@@ -106,11 +106,34 @@ On Windows with Node 22.14.0 and npm 10.9.2, the locked install succeeded
 and 22 tests passed. The PostgreSQL integration suite was skipped because
 no disposable test database was configured.
 
-**Next independently verifiable task — v0.3.** Add individual staff identity
-and sign-in, then protect the remaining data routes and invoice URLs. Verify
-an unauthenticated request is denied and a signed-in manager's cancellation
-is attributable to that staff account. Session management and credential
-rotation for individual accounts are open decisions.
+**v0.3 verified.** The [staff accounts guide](../README.md#staff-accounts)
+covers account provisioning, sign-in, permissions, session expiry and
+credential rotation. Persistent mode requires staff accounts. The
+synthetic demo can run unsigned.
+
+- [x] **Identity and route permissions.** Direct HTTP checks covered
+  every business endpoint, signed-out access, session revocation, incorrect
+  credentials, the write request header, role denials and receipt replay by
+  the original staff account.
+- [x] **Audit attribution.** Checkout, dispatch, settlement and cancellation
+  record staff ID and role with the write. A cancellation performed by a
+  signed-in manager persisted across PostgreSQL repository reads.
+- [x] **Browser output and workflow.** Headless Chrome 158 verified manager
+  sign-in, checkout, cancellation, invoice viewing and sign-out. Catalog,
+  order history and invoice views rendered literal markup from a synthetic
+  product name as text.
+- [x] **Inherited regression suite.** Windows, Node 22.14.0, npm 10.9.2
+  and a disposable UTF-8 PostgreSQL 17.9 cluster passed the locked install
+  and all 30 tests with zero skips. The application JSON database hash
+  stayed identical.
+
+Sessions are in memory and restarting revokes them. Keep the app on
+loopback. Shared sessions and HTTPS deployment remain deployment-stage
+work. A shop data cutover still requires its own reconciliation.
+
+**Next independently verifiable task — v0.4.** Complete a keyboard-only
+checkout and invoice reprint in the browser, then repeat at a mobile
+viewport and record the focus, layout and feedback failures to fix.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -134,7 +157,7 @@ The labels below are planning targets, not published versions.
 | C · presentation · complete | Accurate diagrams, walkthrough, screenshots and failure guide | The README links the demo and evidence for all 12 repository criteria. |
 | v0.1 · milestone 2 | PostgreSQL migrations, repository boundary and atomic checkout | Verified locally and in CI. See the build handoff for import reconciliation, the last-unit race and rollback evidence. |
 | v0.2 · milestone 2 | Journal, inventory movements, retry keys and recovery | Verified keyed replay, rebuilt stock and balances, and reconciled a restored backup. See the build handoff. |
-| v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Test permitted and forbidden actions for cashier, manager and accountant, including direct API requests. |
+| v0.3 · milestone 3 | Staff identity, roles, audit records and safe browser output | Verified. See the build handoff for API denials, PostgreSQL audit attribution and Chrome evidence. |
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |

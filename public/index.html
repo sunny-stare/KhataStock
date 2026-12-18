@@ -13,12 +13,13 @@
         <div class="brand-logo">KS</div>
         <div>
           <div class="brand-title">
-            KhataStock <span class="version-pill">v0.2</span>
+            KhataStock <span class="version-pill">v0.3</span>
           </div>
           <div class="brand-sub" id="shop-subtitle">Loading store…</div>
         </div>
       </div>
       <div class="topbar-meta">
+        <button type="button" id="staff-sign-out" class="btn" hidden>Sign out</button>
         <span class="meta-chip" id="shop-gstin"></span>
         <button class="alert-chip" id="recon-alert-btn" title="View Accountant Invoice Reconciliation">
           <span class="dot"></span>
@@ -28,7 +29,19 @@
     </div>
   </header>
 
-  <main class="container">
+  <section class="container" id="staff-sign-in" hidden>
+    <h1>Staff sign-in</h1>
+    <form id="staff-form" method="post">
+      <label for="staff-id">Staff ID</label>
+      <input id="staff-id" autocomplete="username" required>
+      <label for="staff-key">Access key</label>
+      <input id="staff-key" type="password" autocomplete="current-password" required>
+      <button type="submit" class="btn">Sign in</button>
+      <p id="staff-message" role="status"></p>
+    </form>
+  </section>
+
+  <main class="container" id="register" hidden>
     <!-- KPI Summary Row -->
     <section class="kpi-grid" id="kpi-strip">
       <div class="kpi-card">

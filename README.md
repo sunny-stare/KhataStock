@@ -88,8 +88,8 @@ time.
 
 Use `npm run demo` on loopback with the built-in fictional records for
 screenshots, testing and evaluation. Keep real orders, credentials and the
-inherited database out of demos and artifacts. Individual staff accounts
-and payment-provider confirmation are planned.
+inherited database out of demos and artifacts. Payment-provider confirmation
+is planned.
 
 | Failure | What you may see | Impact | Recovery |
 |---|---|---|---|
@@ -108,31 +108,45 @@ the app uses the migrated and imported PostgreSQL store. Configure shop
 details in config.js before issuing invoices. Keep local JSON mode to one
 process and back up persistent records before migration. [PostgreSQL setup](docs/postgresql.md)
 
-With staff permissions inactive, export requires a separate local token.
-Generate a fresh token with at least 32 random bytes and set
-`KHATASTOCK_EXPORT_TOKEN` outside
-Git. Restart and send the token only in the `Authorization: Bearer <token>`
-header on `GET /api/admin/export`. Retire any previously deployed embedded
-key and rotate affected credentials. Keep exported records and tokens out of
-logs, screenshots and commits.
+### Staff accounts
 
-### Staff permissions pilot
+Persistent mode requires `KHATASTOCK_STAFF_ACCOUNTS` before startup. Each
+account has a stable ID, a role and the SHA-256 hash of an individual access
+key. Provision a random key for each staff member. This command prints a
+key to give the staff member privately and a record for the configuration
+array. Replace `staff-id` and `manager` as needed.
 
-Set any of `KHATASTOCK_CASHIER_TOKEN`, `KHATASTOCK_MANAGER_TOKEN` and
-`KHATASTOCK_ACCOUNTANT_TOKEN` outside Git and restart. Generate a distinct
-hex token from 32 random bytes for each configured role. A role with a blank
-token has no credentials in this mode. Send the selected role's token in the
-`Authorization: Bearer <token>` header.
+```sh
+node -e "const c = require('node:crypto'); const key = c.randomBytes(32).toString('hex'); console.log(key); console.log(JSON.stringify({id: process.argv[1], role: process.argv[2], keyHash: c.createHash('sha256').update(key).digest('hex')}))" staff-id manager
+```
 
-| Direct API action | Cashier | Manager | Accountant |
+Set `KHATASTOCK_STAFF_ACCOUNTS` to a JSON array of the records in the shell
+or ignored `.env` file. IDs use lowercase letters, digits, dots, underscores
+or hyphens and start with a letter or digit. Staff sign in from the register.
+Restart after removing an account, changing its role or rotating its key.
+Restart clears all sessions. The browser uses an HttpOnly, SameSite=Strict
+cookie for up to eight hours. Keep this release on loopback. Sessions belong
+to the running process.
+
+| Action | Cashier | Manager | Accountant |
 |---|:---:|:---:|:---:|
-| Checkout · `POST /api/orders` | Allow | Allow | Deny |
-| Cancel · `POST /api/orders/:id/cancel` | Deny | Allow | Deny |
-| Full export · `GET /api/admin/export` | Deny | Deny | Allow |
+| View catalog, orders, Khata, reports and invoices | Allow | Allow | Allow |
+| Checkout, dispatch and record settlement | Allow | Allow | Deny |
+| Cancel | Deny | Allow | Deny |
+| Full export | Deny | Deny | Allow |
 
-In staff mode, missing or invalid credentials receive HTTP 401 and valid
-credentials outside the permission matrix receive HTTP 403. Only the
-accountant credential authorizes export in staff mode. The pilot covers
-these three routes. Other endpoints still rely on loopback access. Use
-staff mode with a direct API client. The browser demo uses local mode with
-all three staff token settings blank.
+Direct API clients sign in with `POST /api/staff/session`, JSON
+`{"id":"staff-id","key":"<access key>"}` and `X-KhataStock-Request: 1`.
+Keep the returned cookie and send the same header on subsequent POST
+requests. Sign out with `POST /api/staff/sign-out`. Accountants can retrieve
+`GET /api/admin/export` with their session cookie. Keep keys and exports
+out of logs and commits.
+
+Checkout, dispatch, cancellation and settlement record the staff ID and
+role with the business write. Keyed receipts can be replayed by the same
+staff account. Before upgrading, resolve pending pre-v0.3 checkout and
+settlement receipts in Order History or Khata.
+
+The synthetic demo starts unsigned when the staff account setting is blank.
+The v0.3 pilot bearer tokens and `KHATASTOCK_EXPORT_TOKEN` are available for
+synthetic demo API checks.

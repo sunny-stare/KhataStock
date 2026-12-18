@@ -11,6 +11,7 @@ var store = require('./lib/store');
 var orders = require('./lib/orders');
 var invoice = require('./lib/invoice');
 var { readRoute } = require('./lib/repository-route');
+var { configuredAccounts, mountStaffSessions } = require('./lib/staff-sessions');
 var { configuredStaffRole } = require('./lib/staff-access');
 
 var productRoutes = require('./routes/products');
@@ -18,19 +19,28 @@ var orderRoutes = require('./routes/orders');
 var customerRoutes = require('./routes/customers');
 var reportRoutes = require('./routes/reports');
 
-function createApp(repository = store, staffRole = configuredStaffRole()) {
+function createApp(repository = store, staffRole = configuredStaffRole(), accounts = configuredAccounts(process.env.KHATASTOCK_STAFF_ACCOUNTS)) {
   var app = express();
   app.locals.repository = repository;
-  app.locals.staffRole = staffRole;
+  app.locals.staffRole = accounts ? null : staffRole;
+  app.locals.staffAccounts = !!accounts;
+  app.disable('x-powered-by');
+  app.use(function (req, res, next) {
+    res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.set('X-Content-Type-Options', 'nosniff');
+    next();
+  });
   app.use(bodyParser.json());
   app.use(express.static(path.join(__dirname, 'public')));
 
+  var requireStaff = mountStaffSessions(app, accounts);
+  app.use('/api', requireStaff);
   app.use('/api', productRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', customerRoutes);
   app.use('/api', reportRoutes);
 
-  app.get('/orders/:id/invoice', readRoute(function (req, res, db) {
+  app.get('/orders/:id/invoice', requireStaff, readRoute(function (req, res, db) {
     var order = orders.get(db, req.params.id);
     if (!order) return res.status(404).send('Order not found');
     res.send(invoice.render(order));
@@ -40,7 +50,9 @@ function createApp(repository = store, staffRole = configuredStaffRole()) {
 }
 
 async function start() {
-  var staffRole = configuredStaffRole();
+  var accounts = configuredAccounts(process.env.KHATASTOCK_STAFF_ACCOUNTS);
+  if (!config.demo && !accounts) throw new Error('Set KHATASTOCK_STAFF_ACCOUNTS before starting persistent mode');
+  var staffRole = accounts ? null : configuredStaffRole();
   var url = process.env.KHATASTOCK_DATABASE_URL;
   var postgres = !config.demo && url;
   var repository = store;
@@ -55,7 +67,7 @@ async function start() {
     }
   }
   var mode = config.demo ? 'in-memory demo' : (postgres ? 'PostgreSQL' : 'local database');
-  var app = createApp(repository, staffRole);
+  var app = createApp(repository, staffRole, accounts);
   app.listen(config.port, '127.0.0.1', function () {
     console.log('KhataStock (' + mode + ') listening on http://127.0.0.1:' + this.address().port);
   });

@@ -1,5 +1,6 @@
 var express = require('express');
 var { readRoute, writeRoute, reply } = require('../lib/repository-route');
+var { requireRole } = require('../lib/staff-access');
 var appendAudit = require('../lib/audit');
 var ledger = require('../lib/ledger');
 
@@ -12,7 +13,7 @@ router.get('/customers', readRoute(function (req, res, db) {
   });
 }));
 
-router.post('/customers/:id/settle', writeRoute(function (req, db) {
+router.post('/customers/:id/settle', requireRole('cashier', 'manager'), writeRoute(function (req, db) {
   var body = req.body || {};
 
   if (!['cash', 'upi', 'neft'].includes(body.mode ?? 'upi') ||
@@ -34,7 +35,8 @@ router.post('/customers/:id/settle', writeRoute(function (req, db) {
   appendAudit(
     db,
     'KHATA_SETTLEMENT',
-    result.customer.name + ' settled ₹' + body.amount + ' via ' + (body.mode || 'upi').toUpperCase()
+    result.customer.name + ' settled ₹' + body.amount + ' via ' + (body.mode || 'upi').toUpperCase(),
+    req.staff
   );
 
   return reply(201, result);

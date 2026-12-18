@@ -35,6 +35,6 @@ Recent Git history uses short, lowercase summary messages (for example, “invoi
 
 ## Security & Configuration Tips
 
-Keep credentials outside Git. See the [staff permissions pilot](README.md#staff-permissions-pilot)
-for export credentials in local and staff mode. Use synthetic fixtures for evaluation and back up
+Keep credentials outside Git. See the [staff accounts](README.md#staff-accounts)
+for credentials and export permissions. Use synthetic fixtures for evaluation and back up
 `data/db.json` before intentional migrations. See [evaluation](docs/evaluation.md).
