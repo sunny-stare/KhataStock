@@ -131,9 +131,22 @@ Sessions are in memory and restarting revokes them. Keep the app on
 loopback. Shared sessions and HTTPS deployment remain deployment-stage
 work. A shop data cutover still requires its own reconciliation.
 
-**Next independently verifiable task — v0.4.** Complete a keyboard-only
-checkout and invoice reprint in the browser, then repeat at a mobile
-viewport and record the focus, layout and feedback failures to fix.
+**v0.4 keyboard and mobile register.** The browser check starts a fresh in-memory
+demo at each width. At 390 and 1280 CSS pixels, a keyboard user can bill the
+last sellable rice bag to Demo Retail, dispatch it, record ₹50.05, verify the
+₹54.95 balance and request a reprint of the original ₹105 invoice. The check
+covers page overflow and checkout confirmation focus. Product quantity controls
+now identify the SKU by name, promo buttons participate in tab order, and
+transaction messages announce results. Wide tables scroll within the page.
+
+- [x] Desktop and mobile Chrome runs via `node scripts/browser-register.js 1280`
+  and `node scripts/browser-register.js 390`. CI runs both after the database suite.
+- [x] [Desktop register](images/register-desktop.png) and [mobile register](images/register-mobile.png).
+- Hardware printing, screen-reader speech and physical touch devices remain unverified.
+
+**Next independently verifiable task — v0.5.** Exercise a verified sandbox
+payment callback and its duplicate against a synthetic sale. Reconcile the
+payment record before extending the workflow to refunds and returns.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

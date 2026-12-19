@@ -76,3 +76,11 @@ jobs:
           name: verification-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/khatastock-verification/
           if-no-files-found: error
+      - name: Keyboard checkout and management workflows
+        run: |
+          node scripts/browser-register.js 1280
+          node scripts/browser-register.js 390
+      - uses: actions/upload-artifact@v6
+        with:
+          name: register-screenshots
+          path: browser-results/

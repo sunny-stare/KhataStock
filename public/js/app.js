@@ -163,9 +163,9 @@ function renderCatalogTable() {
       '<td class="r">' + stockBadge + reservedNote + '</td>' +
       '<td class="c">' +
       '<div class="qty-stepper">' +
-      '<button type="button" class="qty-btn" data-step="-1" data-id="' + Number(p.id) + '">-</button>' +
-      '<input type="number" min="0" value="' + escapeHtml(curQty) + '" id="qty-' + Number(p.id) + '" data-qty-id="' + Number(p.id) + '">' +
-      '<button type="button" class="qty-btn" data-step="1" data-id="' + Number(p.id) + '">+</button>' +
+      '<button type="button" class="qty-btn" aria-label="Decrease quantity for ' + escapeHtml(p.name) + '" data-step="-1" data-id="' + Number(p.id) + '">-</button>' +
+      '<input type="number" aria-label="Quantity for ' + escapeHtml(p.name) + '" min="0" value="' + escapeHtml(curQty) + '" id="qty-' + Number(p.id) + '" data-qty-id="' + Number(p.id) + '">' +
+      '<button type="button" class="qty-btn" aria-label="Increase quantity for ' + escapeHtml(p.name) + '" data-step="1" data-id="' + Number(p.id) + '">+</button>' +
       '</div>' +
       '</td>' +
       '</tr>';
@@ -590,6 +590,7 @@ document.getElementById('place').onclick = function () {
       msg.className = 'ok';
       msg.innerHTML = '<strong>Order #' + Number(res.id) + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
         ' &middot; <a href="/orders/' + Number(res.id) + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
+      msg.querySelector("a").focus();
       loadProducts();
       updateCartPreview();
       loadDashboardSummary();

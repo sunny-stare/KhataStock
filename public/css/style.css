@@ -797,3 +797,19 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+  scroll-margin-block: 6rem;
+}
+
+@media (max-width: 640px) {
+  .topbar { position: static; }
+  .topbar-inner, .panel-header { flex-direction: column; align-items: stretch; }
+  .topbar-meta, .tabs-bar, .filter-bar, .form-row { flex-wrap: wrap; }
+  .pos-layout, .khata-layout { grid-template-columns: minmax(0, 1fr); }
+  .panel, .form-group { min-width: 0; }
+  .search-box input { width: 100%; }
+  .tab-link { width: calc(50% - 3px); padding: 10px 8px; }
+}

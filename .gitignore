@@ -6,3 +6,4 @@ data/*.tmp.json
 .env.*
 !.env.example
 /data/db.json
+/browser-results/
