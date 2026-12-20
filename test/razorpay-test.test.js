@@ -72,4 +72,33 @@ test('reconciles signed Razorpay test captures to exactly one demo payment', asy
   assert.deepEqual(after, { ...before, orders: [{ ...before.orders[0], sandboxPayment: expected }] });
   const saleResponse = await fetch(origin + '/api/orders/1001');
   assert.deepEqual((await saleResponse.json()).sandboxPayment, expected);
+
+  async function refund(fields = {}, event = 'refund.processed') {
+    const entity = { id: 'rfnd_fixture', payment_id: capture.id, amount: 10500, currency: 'INR', status: 'processed', ...fields };
+    const body = JSON.stringify({ event, payload: { refund: { entity } } });
+    return fetch(origin + '/webhooks/razorpay/test', {
+      method: 'POST', body,
+      headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': createHmac('sha256', secret).update(body).digest('hex') }
+    });
+  }
+
+  async function returnSale() {
+    return fetch(origin + '/api/orders/1001/return', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'Opened', restock: false })
+    });
+  }
+
+  assert.equal((await returnSale()).status, 409);
+  assert.equal((await refund({ payment_id: 'pay_other' })).status, 409);
+  assert.equal((await refund({ amount: 10499 })).status, 409);
+  assert.equal((await (await refund({}, 'refund.created')).json()).result, 'ignored');
+  assert.deepEqual(store.read(), after);
+  assert.equal((await (await refund()).json()).result, 'recorded');
+  assert.equal((await (await refund()).json()).result, 'duplicate');
+  assert.equal((await refund({ id: 'rfnd_other' })).status, 409);
+  const returnResponse = await returnSale();
+  assert.equal(returnResponse.status, 201);
+  assert.equal((await returnResponse.json()).providerRefundId, 'rfnd_fixture');
+  assert.equal(store.read().products[0].stock, after.products[0].stock);
 });

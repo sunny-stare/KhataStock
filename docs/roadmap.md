@@ -161,12 +161,31 @@ observe a provider-signed delivery, and its replay check returned HTTP 409
 because it had no original delivery. The test webhook was disabled and the
 temporary tunnel stopped.
 
+**v0.5 implementation progress.** Managers can record full sale returns
+with explicit stock disposition and receive supplier invoices. A return
+preserves the original invoice, reverses a Khata debit where applicable,
+and produces a draft for accountant review. PostgreSQL migration 003 adds
+append-only return and supplier receipt records. The demo webhook accepts
+a signed processed full refund for the bound capture and rejects mismatched
+or duplicate business operations. See [operations](stock-documents.md).
+
+Chrome at 390 and 1280 pixels exercised return, tax review and supplier
+receiving after the v0.4 workflow. The in-memory HTTP tests cover both
+stock dispositions, role checks, replay and the original invoice. A disposable
+UTF-8 PostgreSQL 17.12 cluster passed 33 tests, including migration, concurrent
+receipt and return operations, and logical backup restore. The first local
+cluster used WIN1252 and rejected rupee symbols in existing audit records.
+Razorpay Test Mode rejected the full simulated refund through both the
+Refunds API and Dashboard with `invalid request sent`.
+
 **Next independently verifiable task — provider delivery.** Use a stable
 staging HTTPS endpoint and check Razorpay delivery history against the
-receiver. Request a replay for the existing test payment if eligible.
-Record the verified delivery and replay the original bytes in the receiver
-to prove that the sale has exactly one payment record. Persistent payments,
-refunds, returns, purchasing and tax documents remain open.
+receiver. Request replay for the existing test payment if eligible.
+Verify the signed capture, then obtain a processed test refund and verify
+its replay against the same order. The tax output is an internal draft
+and needs accountant approval before any GST issuance claim. Production
+provider reconciliation and partial returns remain outside the current
+implementation.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

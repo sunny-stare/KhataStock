@@ -232,6 +232,7 @@
               <option value="completed">Completed</option>
               <option value="pending">Pending</option>
               <option value="cancelled">Cancelled</option>
+              <option value="returned">Returned</option>
             </select>
           </div>
           <div class="filter-item">
@@ -249,6 +250,25 @@
         </div>
 
         <div id="orders-action-msg" role="status"></div>
+        <form id="order-return-form" class="drawer-body" hidden>
+          <h3 id="order-return-title" tabindex="-1">Return order</h3>
+          <div class="form-group">
+            <label for="order-return-reason">Return reason</label>
+            <input id="order-return-reason" required maxlength="240">
+          </div>
+          <div class="form-group">
+            <label for="order-return-stock">Stock disposition</label>
+            <select id="order-return-stock" required>
+              <option value="">Choose stock disposition</option>
+              <option value="restock">Return to sellable stock</option>
+              <option value="discard">Keep out of stock</option>
+            </select>
+          </div>
+          <p id="order-return-payment"></p>
+          <button type="submit" class="btn btn-primary">Record full return</button>
+          <button type="button" id="order-return-close" class="btn">Close return form</button>
+        </form>
+        <p id="order-return-review" class="drawer-body" hidden></p>
 
         <div class="table-wrap">
           <table id="orders" class="data-table">
@@ -352,6 +372,47 @@
 
     <!-- TAB 4: INVENTORY & GST AUDIT -->
     <section id="view-audit" class="tab-view" style="display:none">
+      <section class="panel" id="supplier-receipt-panel" hidden>
+        <div class="panel-header"><h2 class="panel-title">Receive supplier stock</h2></div>
+        <form class="drawer-body" id="supplier-receipt-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supplier-code">Supplier code</label>
+              <input id="supplier-code" name="supplierCode" maxlength="64" required>
+            </div>
+            <div class="form-group">
+              <label for="supplier-name">Supplier name</label>
+              <input id="supplier-name" name="supplierName" maxlength="120" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supplier-invoice">Invoice number</label>
+              <input id="supplier-invoice" name="invoiceNumber" maxlength="64" required>
+            </div>
+            <div class="form-group">
+              <label for="supplier-date">Invoice date</label>
+              <input type="date" id="supplier-date" name="invoiceDate" required>
+            </div>
+          </div>
+          <fieldset>
+            <legend>Received products</legend>
+            <div id="receipt-lines"></div>
+            <button type="button" class="btn" id="receipt-add-line">Add product line</button>
+          </fieldset>
+          <button type="submit" class="btn btn-primary">Record supplier receipt</button>
+          <p id="supplier-receipt-result" role="status"></p>
+        </form>
+      </section>
+      <template id="receipt-line-template">
+        <div class="form-row">
+          <label class="form-group">Product <select name="productId" required></select></label>
+          <label class="form-group">Quantity <input name="quantity" type="number" min="1" step="1" required></label>
+          <label class="form-group">Unit cost (₹) <input name="unitCost" type="number" min="0" step="0.01" required></label>
+          <label class="form-group">Tax for line (₹) <input name="tax" type="number" min="0" step="0.01" required></label>
+          <button type="button" class="btn receipt-remove-line">Remove line</button>
+        </div>
+      </template>
       <div class="panel" style="margin-bottom: 20px;">
         <div class="panel-header">
           <div>
@@ -417,5 +478,6 @@
   </main>
 
   <script src="js/app.js"></script>
+  <script src="js/stock-documents.js"></script>
 </body>
 </html>

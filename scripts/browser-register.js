@@ -68,6 +68,33 @@ async function main() {
     await activate(invoice, '#print-invoice');
     assert.ok(await invoice.evaluate(() => window.printRequested));
     console.log('Keyboard sale, dispatch, settlement and invoice print passed at width', width);
+
+    await invoice.close();
+    await activate(page, '[data-return-id="1001"]');
+    await page.locator('#order-return-reason').fill('Pack intact');
+    await page.locator('#order-return-stock').selectOption('restock');
+    await activate(page, '#order-return-form [type=submit]');
+    await page.locator('#orders-action-msg').filter({ hasText: 'Recorded return for order #1001' }).waitFor();
+    await activate(page, '[data-review-id="1"]');
+    await page.locator('#order-return-review').filter({ hasText: 'Tax review draft for INV-1001' }).waitFor();
+    await checkWidth(page);
+    await page.screenshot({ path: 'browser-results/return-review-' + width + '.png', fullPage: true });
+
+    await activate(page, '#tab-audit');
+    await page.locator('#supplier-code').fill('demo-1');
+    await page.locator('#supplier-name').fill('Synthetic Supplier');
+    await page.locator('#supplier-invoice').fill('SI-001');
+    await page.locator('#supplier-date').fill('2025-01-03');
+    await activate(page, '#receipt-add-line');
+    await page.locator('#receipt-lines [name=productId]').selectOption('1');
+    await page.locator('#receipt-lines [name=quantity]').fill('2');
+    await page.locator('#receipt-lines [name=unitCost]').fill('80');
+    await page.locator('#receipt-lines [name=tax]').fill('8');
+    await activate(page, '#supplier-receipt-form [type=submit]');
+    await page.locator('#supplier-receipt-result').filter({ hasText: '₹168.00' }).waitFor();
+    await checkWidth(page);
+    await page.screenshot({ path: 'browser-results/supplier-receipt-' + width + '.png', fullPage: true });
+    console.log('Return, tax review and supplier receipt passed at width', width);
   } finally {
     if (browser) await browser.close();
     server.close();
