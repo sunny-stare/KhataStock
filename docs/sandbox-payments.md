@@ -106,3 +106,20 @@ See the [Lightsail deployment guide](https://docs.aws.amazon.com/lightsail/lates
 and [AWS pricing](https://aws.amazon.com/lightsail/pricing/) before provisioning.
 Use the service as a single-replica rehearsal endpoint. A production payment
 receiver needs durable state shared across instances before scaling.
+
+## AWS ingress rehearsal evidence
+
+On 20 December 2026, Lightsail container creation was blocked by the AWS
+account quota. An API Gateway HTTP API in ap-south-1 exposed only
+`POST /webhooks/razorpay/test`, using a path-restricted temporary HTTPS
+upstream for the receiver. The public ingress rejected unsigned requests
+and returned 404 for the register. The receiver independently verified
+the signature over the original provider bytes.
+
+Razorpay Test Mode delivered a fresh 10500-paise capture and processed
+refund. A repeated refund request referenced the same refund. Both
+stored signed bodies replayed as `duplicate` and the sale was identical
+before and after. A disposable copy generated the credit-note specimen
+using the verified payment and refund. The original invoice was unchanged.
+The API Gateway URL is stable. Hosting the upstream continuously is a
+v0.6 deployment task.

@@ -191,16 +191,27 @@ identical. All 34 tests passed including PostgreSQL. No staging deployment
 or provider-delivered event has been verified. Configure the receiver using
 [the staging setup](sandbox-payments.md#deploy-the-isolated-receiver).
 
-**Next independently verifiable tasks — provider delivery and GST issuance.**
-Deploy the isolated receiver to the approved AWS staging account and verify
-the signed capture and processed refund using provider delivery or replay.
-If the existing events are ineligible, execute a fresh test order and refund
-against the staging URL. Statutory GST credit-note issuance is tracked
-separately for a future production release. The v0.5 demo scope uses a printable synthetic
-credit-note specimen linked to the original invoice. A provider-bound demo
-sale requires a verified full refund and a recorded return before showing
-the specimen. Production issuance needs a separate
-[accountant approval](stock-documents.md#accountant-approval-for-issuance).
+**v0.5 demo verified.** An AWS API Gateway HTTP API in Mumbai exposed
+only the signed Razorpay Test Mode webhook. The endpoint rejected unsigned
+POSTs with 401, returned 404 for the register path, and preserved a signed
+request body. Lightsail container creation had been blocked by the account
+quota, so the AWS route used a temporary webhook-only receiver upstream.
+The AWS ingress and an always-on receiver are separate deployment concerns.
+
+A fresh ₹105 simulated sale delivered both `payment.captured` and
+`refund.processed` through AWS. Retrying the refund request returned the
+same refund ID. Replaying both original signed bodies returned `duplicate`
+and left the single payment and refund unchanged at 10500 paise each.
+A disposable copy of the synthetic sale used the verified records to create
+the printable credit-note specimen and reproduced the original invoice
+byte for byte. The specimen is for demo use only. Production issuance
+and payment persistence require their own verification.
+
+**Next independently verifiable task — v0.6.** Deploy an always-on staging
+service with durable rehearsal state. Restart or replace its receiver,
+replay a signed event and verify that the capture/refund counts survive.
+Then rehearse deploy rollback and backup restore before offering a public
+demo.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
