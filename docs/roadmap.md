@@ -153,11 +153,20 @@ capture did not change the sale. On Windows with Node 22.14.0, the suite
 passed 25 tests and skipped the PostgreSQL integration test, which requires
 a configured disposable database. See [the rehearsal](sandbox-payments.md).
 
-**Next independently verifiable task — provider delivery.** Configure an
-approved HTTPS test endpoint and a Razorpay Test Mode order and webhook.
-Capture the test payment, replay the delivery and compare the sale's
-payment record. Local signed fixtures passed. Razorpay delivery, persistent
-payments, refunds, returns, purchasing and tax documents remain open.
+**Razorpay rehearsal, 20 December 2026.** The Test Mode Orders API reported
+one captured mock-netbanking payment for 10500 paise on the order bound to
+synthetic sale 1001. A public HTTPS probe reached the webhook and received
+HTTP 401 for an unsigned body. During the rehearsal the receiver did not
+observe a provider-signed delivery, and its replay check returned HTTP 409
+because it had no original delivery. The test webhook was disabled and the
+temporary tunnel stopped.
+
+**Next independently verifiable task — provider delivery.** Use a stable
+staging HTTPS endpoint and check Razorpay delivery history against the
+receiver. Request a replay for the existing test payment if eligible.
+Record the verified delivery and replay the original bytes in the receiver
+to prove that the sale has exactly one payment record. Persistent payments,
+refunds, returns, purchasing and tax documents remain open.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
