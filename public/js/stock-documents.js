@@ -33,6 +33,14 @@ document.getElementById('orders').addEventListener('click', function (event) {
         fmtMoney(record.amountPaise / 100) + ' returned · GST ' +
         (draft.taxPaise == null ? 'unavailable' : fmtMoney(draft.taxPaise / 100)) +
         ' · Line GST evidence ' + draft.lineGstProvenance;
+      if (record.specimenUrl) {
+        const link = document.createElement('a');
+        link.href = '/api/sale-returns/' + Number(record.id) + '/specimen';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Open printable credit note specimen';
+        returnReview.append(' · ', link);
+      }
       returnReview.hidden = false;
       returnReview.setAttribute('tabindex', '-1');
       returnReview.focus();

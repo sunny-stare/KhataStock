@@ -195,9 +195,11 @@ or provider-delivered event has been verified. Configure the receiver using
 Deploy the isolated receiver to the approved AWS staging account and verify
 the signed capture and processed refund using provider delivery or replay.
 If the existing events are ineligible, execute a fresh test order and refund
-against the staging URL. Statutory GST credit-note issuance is required for
-the release. The current review draft needs an approved issuer, numbering,
-signature and IRP scope before it can become an issuance workflow. See
+against the staging URL. Statutory GST credit-note issuance is tracked
+separately for a future production release. The v0.5 demo scope uses a printable synthetic
+credit-note specimen linked to the original invoice. A provider-bound demo
+sale requires a verified full refund and a recorded return before showing
+the specimen. Production issuance needs a separate
 [accountant approval](stock-documents.md#accountant-approval-for-issuance).
 
 **How to resume** — For each change, record its revision or PR, checks run,

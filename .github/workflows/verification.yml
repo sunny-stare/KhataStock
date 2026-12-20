@@ -102,3 +102,33 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/healthz")" = 204
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/orders")" = 404
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' --json '{}' "$base/webhooks/razorpay/test")" = 401
+
+  publish-staging:
+    name: Publish staging image
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/v0.5-sandbox-payments'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Publish the tested synthetic staging image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-razorpay-staging:$REVISION"
+          docker build --file scripts/razorpay-staging.Dockerfile --tag "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          printf 'Staging image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"

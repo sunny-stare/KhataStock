@@ -90,6 +90,7 @@ test('reconciles signed Razorpay test captures to exactly one demo payment', asy
   }
 
   assert.equal((await returnSale()).status, 409);
+  assert.equal((await fetch(origin + '/api/sale-returns/1/specimen')).status, 404);
   assert.equal((await refund({ payment_id: 'pay_other' })).status, 409);
   assert.equal((await refund({ amount: 10499 })).status, 409);
   assert.equal((await (await refund({}, 'refund.created')).json()).result, 'ignored');
@@ -100,5 +101,13 @@ test('reconciles signed Razorpay test captures to exactly one demo payment', asy
   const returnResponse = await returnSale();
   assert.equal(returnResponse.status, 201);
   assert.equal((await returnResponse.json()).providerRefundId, 'rfnd_fixture');
+  const specimen = await fetch(origin + '/api/sale-returns/1/specimen');
+  assert.equal(specimen.status, 200);
+  const printed = await specimen.text();
+  assert.match(printed, /Credit note specimen/);
+  assert.match(printed, /No GST filing or tax adjustment/);
+  assert.match(printed, /href="\/orders\/1001\/invoice"/);
+  assert.match(printed, /Verified Razorpay Test Mode refund rfnd_fixture/);
+  assert.match(printed, /105\.00/);
   assert.equal(store.read().products[0].stock, after.products[0].stock);
 });

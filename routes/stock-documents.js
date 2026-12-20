@@ -1,4 +1,6 @@
 const express = require('express');
+const config = require('../config');
+const renderSpecimen = require('../lib/credit-note-specimen');
 const appendAudit = require('../lib/audit');
 const { readRoute, writeRoute, reply } = require('../lib/repository-route');
 const { requireRole } = require('../lib/staff-access');
@@ -15,10 +17,22 @@ router.get('/sale-returns', reviewer, readRoute((req, res, db) => {
   res.json(db.saleReturns ?? []);
 }));
 
+function returnById(db, id) {
+  return db.saleReturns?.find(entry => String(entry.id) === id);
+}
+
 router.get('/sale-returns/:id', reviewer, readRoute((req, res, db) => {
-  const record = db.saleReturns?.find(entry => String(entry.id) === req.params.id);
+  const record = returnById(db, req.params.id);
   if (!record) return res.status(404).json({ error: 'Return not found' });
-  res.json(record);
+  const specimenUrl = config.demo ? '/api/sale-returns/' + record.id + '/specimen' : undefined;
+  res.json({ ...record, specimenUrl });
+}));
+
+router.get('/sale-returns/:id/specimen', reviewer, readRoute((req, res, db) => {
+  if (!config.demo) return res.sendStatus(404);
+  const record = returnById(db, req.params.id);
+  if (!record) return res.sendStatus(404);
+  res.set('Cache-Control', 'no-store').type('html').send(renderSpecimen(record));
 }));
 
 router.post('/supplier-receipts', manager, writeRoute((req, db) => {

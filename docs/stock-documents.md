@@ -5,7 +5,9 @@
 A manager opens Order History, selects **Return**, enters a reason, and
 chooses whether the goods go back into sellable stock. The original sale and
 invoice stay available. The order shows the recorded return, and a manager
-or accountant can open **Return review**.
+or accountant can open **Return review**. The synthetic demo also offers
+a printable credit-note specimen with the original invoice link, refund
+or credit reference, and original tax evidence.
 
 - Cash records a refund the manager has already paid.
 - Khata reverses the original debit. Any settlement remains recorded and

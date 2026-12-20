@@ -79,6 +79,13 @@ async function main() {
     await page.locator('#order-return-review').filter({ hasText: 'Tax review draft for INV-1001' }).waitFor();
     await checkWidth(page);
     await page.screenshot({ path: 'browser-results/return-review-' + width + '.png', fullPage: true });
+    await tabTo(page, '#order-return-review a');
+    const [specimen] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    await specimen.getByRole('heading', { name: 'Credit note specimen' }).waitFor();
+    await specimen.getByRole('link', { name: 'INV-1001' }).waitFor();
+    await checkWidth(specimen);
+    await specimen.screenshot({ path: 'browser-results/credit-note-specimen-' + width + '.png', fullPage: true });
+    await specimen.close();
 
     await activate(page, '#tab-audit');
     await page.locator('#supplier-code').fill('demo-1');
