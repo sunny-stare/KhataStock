@@ -144,9 +144,20 @@ transaction messages announce results. Wide tables scroll within the page.
 - [x] [Desktop register](images/register-desktop.png) and [mobile register](images/register-mobile.png).
 - Hardware printing, screen-reader speech and physical touch devices remain unverified.
 
-**Next independently verifiable task — v0.5.** Exercise a verified sandbox
-payment callback and its duplicate against a synthetic sale. Reconcile the
-payment record before extending the workflow to refunds and returns.
+**v0.5 in progress.** The opt-in Razorpay webhook records a captured test
+payment on a single synthetic UPI sale. The focused HTTP test started from
+the v0.4.0 baseline at `48df848`, checked raw-body signature verification
+and reconciled simultaneous deliveries to one ₹105 payment. The test also
+proved that invalid signatures, wrong order or amount, and an unrelated
+capture did not change the sale. On Windows with Node 22.14.0, the suite
+passed 25 tests and skipped the PostgreSQL integration test, which requires
+a configured disposable database. See [the rehearsal](sandbox-payments.md).
+
+**Next independently verifiable task — provider delivery.** Configure an
+approved HTTPS test endpoint and a Razorpay Test Mode order and webhook.
+Capture the test payment, replay the delivery and compare the sale's
+payment record. Local signed fixtures passed. Razorpay delivery, persistent
+payments, refunds, returns, purchasing and tax documents remain open.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

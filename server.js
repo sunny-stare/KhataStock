@@ -18,6 +18,7 @@ var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
 var customerRoutes = require('./routes/customers');
 var reportRoutes = require('./routes/reports');
+var { sandboxSettings, mountSandboxWebhook } = require('./routes/razorpay-sandbox');
 
 function createApp(repository = store, staffRole = configuredStaffRole(), accounts = configuredAccounts(process.env.KHATASTOCK_STAFF_ACCOUNTS)) {
   var app = express();
@@ -30,6 +31,10 @@ function createApp(repository = store, staffRole = configuredStaffRole(), accoun
     res.set('X-Content-Type-Options', 'nosniff');
     next();
   });
+  if (config.demo && repository === store) {
+    var sandbox = sandboxSettings(process.env);
+    if (sandbox) mountSandboxWebhook(app, sandbox);
+  }
   app.use(bodyParser.json());
   app.use(express.static(path.join(__dirname, 'public')));
 
