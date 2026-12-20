@@ -217,6 +217,12 @@ HTTP 409 without writing a payment. The expired tunnel is detached.
 The dedicated Razorpay Test Mode webhook remains paused while the
 receiver is bound to the completed rehearsal order.
 
+The authorized fresh order attempt was rejected by Razorpay before an
+order ID was returned. Updating the existing Test Mode credential's IP
+allowlist restored a refund lookup, while the Orders API continued to
+deny test-order reads and creation. The deployed Lambda and current order
+binding were left intact. No additional checkout or refund was sent.
+
 **Next independently verifiable task — durable provider replay.** Bind
 the persistent receiver to a fresh test order, receive the provider's
 signed capture and refund, then replace the receiver and verify that
