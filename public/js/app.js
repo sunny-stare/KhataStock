@@ -95,11 +95,12 @@ function loadDashboardSummary() {
 
     document.getElementById('kpi-revenue').textContent = fmtMoney(s.grossRevenue);
     document.getElementById('kpi-tax').textContent =
-      'GST Collected: ' + fmtMoney(s.totalTaxCollected) + ' · Discounts: ' + fmtMoney(s.totalDiscountGiven);
+      'GST Collected: ' + fmtMoney(s.totalTaxCollected) + ' · Discounts: ' + fmtMoney(s.totalDiscountGiven) + ' · Returns: ' + fmtMoney(s.returnedValuePaise / 100);
 
     document.getElementById('kpi-orders').textContent = s.totalOrders + ' Orders';
     document.getElementById('kpi-orders-sub').textContent =
-      s.activeOrdersCount + ' active · ' + s.pendingCount + ' pending · ' + s.cancelledCount + ' cancelled';
+      s.activeOrdersCount + ' billed · ' + s.pendingCount + ' pending · ' + s.cancelledCount +
+      ' cancelled · ' + s.returnedCount + ' returned';
 
     document.getElementById('kpi-khata').textContent = fmtMoney(s.totalKhataReceivable);
 
@@ -316,6 +317,7 @@ function loadOrders() {
 
   get('/api/orders' + qs, function (data) {
     if (!data) return;
+    var canManageOrders = !signedInStaff || signedInStaff.role === 'manager';
     var html = '';
     for (var i = 0; i < data.length; i++) {
       var o = data[i];
@@ -324,7 +326,7 @@ function loadOrders() {
       }).join(', ');
 
       var st = ['pending', 'cancelled'].includes(o.status) ? o.status : 'completed';
-      var cancelBtn = st !== 'cancelled' && (!signedInStaff || signedInStaff.role === 'manager')
+      var cancelBtn = st !== 'cancelled' && !o.returnId && !o.sandboxPayment && canManageOrders
         ? ' <button type="button" class="btn btn-danger-outline" data-cancel-id="' + Number(o.id) + '">Cancel</button>'
         : '';
 
@@ -339,10 +341,15 @@ function loadOrders() {
         '<td class="r" style="color:#15803d">' + (o.discount ? '-' + fmtMoney(o.discount) : '₹0.00') + '</td>' +
         '<td class="r">' + fmtMoney(o.tax) + '</td>' +
         '<td class="r"><strong>' + fmtMoney(o.total) + '</strong></td>' +
-        '<td><span class="status-pill ' + st + '">' + st + '</span></td>' +
+        '<td><span class="status-pill ' + st + '">' + (o.returnId ? 'returned' : st) + '</span></td>' +
         '<td class="r" style="white-space:nowrap">' +
         '<a class="btn-link" href="/orders/' + Number(o.id) + '/invoice" target="_blank">Invoice &nearr;</a>' +
         (st === 'pending' && signedInStaff?.role !== 'accountant' ? ' <button type="button" class="btn" data-dispatch-id="' + Number(o.id) + '">Dispatch</button>' : '') +
+        (st === 'completed' && !o.returnId && canManageOrders &&
+          (o.paymentMode !== 'upi' || o.sandboxRefund) ?
+          ' <button type="button" class="btn" data-return-id="' + Number(o.id) + '">Return</button>' : '') +
+        (o.returnId && (canManageOrders || signedInStaff?.role === 'accountant') ?
+          ' <button type="button" class="btn" data-review-id="' + Number(o.returnId) + '">Return review</button>' : '') +
         cancelBtn +
         '</td>' +
         '</tr>';
@@ -689,6 +696,9 @@ get('/api/staff/session', function (session) {
 });
 
 function startRegister() {
+  if (!signedInStaff || signedInStaff.role === 'manager') {
+    document.getElementById('supplier-receipt-panel').hidden = false;
+  }
   if (pendingOperation('checkout')) {
     document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
   }

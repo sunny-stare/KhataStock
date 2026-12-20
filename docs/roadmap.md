@@ -144,9 +144,74 @@ transaction messages announce results. Wide tables scroll within the page.
 - [x] [Desktop register](images/register-desktop.png) and [mobile register](images/register-mobile.png).
 - Hardware printing, screen-reader speech and physical touch devices remain unverified.
 
-**Next independently verifiable task — v0.5.** Exercise a verified sandbox
-payment callback and its duplicate against a synthetic sale. Reconcile the
-payment record before extending the workflow to refunds and returns.
+**v0.5 in progress.** The opt-in Razorpay webhook records a captured test
+payment on a single synthetic UPI sale. The focused HTTP test started from
+the v0.4.0 baseline at `48df848`, checked raw-body signature verification
+and reconciled simultaneous deliveries to one ₹105 payment. The test also
+proved that invalid signatures, wrong order or amount, and an unrelated
+capture did not change the sale. On Windows with Node 22.14.0, the suite
+passed 25 tests and skipped the PostgreSQL integration test, which requires
+a configured disposable database. See [the rehearsal](sandbox-payments.md).
+
+**Razorpay rehearsal, 20 December 2026.** The Test Mode Orders API reported
+one captured mock-netbanking payment for 10500 paise on the order bound to
+synthetic sale 1001. A public HTTPS probe reached the webhook and received
+HTTP 401 for an unsigned body. During the rehearsal the receiver did not
+observe a provider-signed delivery, and its replay check returned HTTP 409
+because it had no original delivery. The test webhook was disabled and the
+temporary tunnel stopped.
+
+**v0.5 implementation progress.** Managers can record full sale returns
+with explicit stock disposition and receive supplier invoices. A return
+preserves the original invoice, reverses a Khata debit where applicable,
+and produces a draft for accountant review. PostgreSQL migration 003 adds
+append-only return and supplier receipt records. The demo webhook accepts
+a signed processed full refund for the bound capture and rejects mismatched
+or duplicate business operations. See [operations](stock-documents.md).
+
+Chrome at 390 and 1280 pixels exercised return, tax review and supplier
+receiving after the v0.4 workflow. The in-memory HTTP tests cover both
+stock dispositions, role checks, replay and the original invoice. A disposable
+UTF-8 PostgreSQL 17.12 cluster passed 33 tests, including migration, concurrent
+receipt and return operations, and logical backup restore. The first local
+cluster used WIN1252 and rejected rupee symbols in existing audit records.
+Razorpay Test Mode rejected the full simulated refund through both the
+Refunds API and Dashboard with `invalid request sent`. A later retry again
+returned HTTP 400. Test Mode displayed ₹102.52 current balance and ₹0
+reserve against the requested ₹105 refund. Following an authorized second
+synthetic capture, Razorpay processed the original 10500-paise refund.
+Retrying with the same idempotency key returned the same refund. The provider
+API reported exactly one processed refund and 10500 refunded paise.
+
+**Staging receiver prepared.** The deployable receiver exposes the signed
+provider webhook and token-protected state and replay checks. The register
+and production data routes are absent. The focused HTTP test replays the
+exact signed fixture bytes for capture and refund and checks that state stays
+identical. All 34 tests passed including PostgreSQL. No staging deployment
+or provider-delivered event has been verified. Configure the receiver using
+[the staging setup](sandbox-payments.md#deploy-the-isolated-receiver).
+
+**v0.5 demo verified.** An AWS API Gateway HTTP API in Mumbai exposed
+only the signed Razorpay Test Mode webhook. The endpoint rejected unsigned
+POSTs with 401, returned 404 for the register path, and preserved a signed
+request body. Lightsail container creation had been blocked by the account
+quota, so the AWS route used a temporary webhook-only receiver upstream.
+The AWS ingress and an always-on receiver are separate deployment concerns.
+
+A fresh ₹105 simulated sale delivered both `payment.captured` and
+`refund.processed` through AWS. Retrying the refund request returned the
+same refund ID. Replaying both original signed bodies returned `duplicate`
+and left the single payment and refund unchanged at 10500 paise each.
+A disposable copy of the synthetic sale used the verified records to create
+the printable credit-note specimen and reproduced the original invoice
+byte for byte. The specimen is for demo use only. Production issuance
+and payment persistence require their own verification.
+
+**Next independently verifiable task — v0.6.** Deploy an always-on staging
+service with durable rehearsal state. Restart or replace its receiver,
+replay a signed event and verify that the capture/refund counts survive.
+Then rehearse deploy rollback and backup restore before offering a public
+demo.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

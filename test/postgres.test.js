@@ -126,7 +126,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
         [row.id, convert(table, row, true)]);
     }
     history.seed(snapshot);
-    assert.deepEqual(await migrate(upgradePool), ['002_history.sql']);
+    assert.deepEqual(await migrate(upgradePool), ['002_history.sql', '003_stock_documents.sql']);
     const upgraded = await createRepository(upgradePool).read();
     assert.deepEqual(history.verify(upgraded), history.verify(snapshot));
     assert.deepEqual(upgraded.journal, snapshot.journal);
@@ -136,7 +136,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
   const repository = createRepository(tillA);
   const { db, issued } = historicalSnapshot();
   await t.test('applies migrations once and reconciles a synthetic historical import', async t => {
-    assert.deepEqual(await migrate(tillA), ['001_initial.sql', '002_history.sql']);
+    assert.deepEqual(await migrate(tillA), ['001_initial.sql', '002_history.sql', '003_stock_documents.sql']);
     assert.deepEqual(await migrate(tillB), []);
     const invalid = structuredClone(db);
     invalid.settlements[0].amount = 50.051;
@@ -296,6 +296,39 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     }));
   });
 
+  await t.test('persists supplier receipt and non-restocking return across repositories', async t => {
+    const requestA = await listen(repository, t);
+    const repoB = createRepository(tillB);
+    const requestB = await listen(repoB, t);
+    const stock = (await repository.read()).products[1].stock;
+    const receiptBody = {
+      supplierCode: 'demo', supplierName: 'Synthetic supplier', invoiceNumber: 'SI-01', invoiceDate: '2025-01-03',
+      lines: [{ productId: 2, quantity: 2, unitCostPaise: 8000, taxPaise: 800 }]
+    };
+    const receipts = await Promise.all([
+      requestA('/api/supplier-receipts', receiptBody, 'supplier-1'),
+      requestB('/api/supplier-receipts', receiptBody, 'supplier-1')
+    ]);
+    assert.equal(receipts[0].status, 201);
+    assert.equal(receipts[1].status, 201);
+    assert.deepEqual(await receipts[0].json(), await receipts[1].json());
+    assert.equal((await repoB.read()).products[1].stock, stock + 2);
+
+    const saleResponse = await requestA('/api/orders', { items: [{ id: 2, qty: 1 }], paymentMode: 'cash' });
+    assert.equal(saleResponse.status, 201);
+    const sale = await saleResponse.json();
+    const returns = await Promise.all([
+      requestA('/api/orders/' + sale.id + '/return', { reason: 'Damaged', restock: false }, 'ret-a'),
+      requestB('/api/orders/' + sale.id + '/return', { reason: 'Damaged', restock: false }, 'ret-b')
+    ]);
+    assert.deepEqual(returns.map(response => response.status).sort(), [201, 409]);
+    const state = await repoB.read();
+    assert.equal(state.saleReturns[0].taxReviewDraft.invoiceNumber, 'INV-' + sale.id);
+    assert.equal(state.products[1].stock, stock + 1);
+    assert.equal(history.verify(state).stock[1].onHand, stock + 1);
+    await assert.rejects(tillB.query('DELETE FROM khatastock.sale_returns'), /append-only/);
+  });
+
   await t.test('restores a logical backup and reconciles stock, Khata, invoices and retry keys', async t => {
     const restoreName = name + '_restored';
     const restoreUrl = new URL(url);
@@ -337,7 +370,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     const settlement = await request('/api/customers/1/settle', { amount: '50.05' }, 'receipt-1');
     assert.equal(checkout.status, 201);
     assert.equal(settlement.status, 201);
-    assert.equal((await checkout.json()).id, source.nextOrderId - 1);
+    assert.equal((await checkout.json()).id, source.operations.find(row => row.key === 'rollback-sale').response.body.id);
     assert.equal((await settlement.json()).settlement.id, source.nextSettlementId - 1);
     assert.deepEqual(await restored.read(), source);
 
@@ -348,7 +381,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     const session = await signedRequest('/api/staff/session', { id: 'qa-manager', key });
     assert.equal(session.status, 200);
     const cookie = session.headers.get('set-cookie').split(';')[0];
-    const cancel = await signedRequest('/api/orders/' + (source.nextOrderId - 1) + '/cancel', {}, undefined, cookie);
+    const cancel = await signedRequest('/api/orders/' + (source.operations.find(row => row.key === 'rollback-sale').response.body.id) + '/cancel', {}, undefined, cookie);
     assert.equal(cancel.status, 200);
     const { auditLog } = await createRepository(restoredPool).read();
     assert.deepEqual([auditLog[0].action, auditLog[0].staffId, auditLog[0].role],

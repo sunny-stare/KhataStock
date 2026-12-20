@@ -813,3 +813,24 @@ body {
   .search-box input { width: 100%; }
   .tab-link { width: calc(50% - 3px); padding: 10px 8px; }
 }
+
+#supplier-receipt-panel {
+  margin-bottom: 20px;
+}
+
+#supplier-receipt-form fieldset {
+  min-width: 0;
+  margin: 0 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+#receipt-lines .form-group {
+  display: grid;
+  gap: 4px;
+}
+
+.receipt-remove-line {
+  justify-self: start;
+  margin-bottom: 12px;
+}

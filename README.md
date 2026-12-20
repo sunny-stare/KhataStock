@@ -16,6 +16,9 @@ dispatch, cancellations, settlements and printable GST invoices.
 *The demo checkout previews a ₹105 bill for the last sellable bag of rice.
 Two other bags are held for wholesale quotes.*
 
+[Returns, supplier receipts and GST review](docs/stock-documents.md) ·
+[Razorpay Test Mode rehearsal](docs/sandbox-payments.md)
+
 ## Run the isolated demo
 
 Use Node.js 22.14.0 and npm 10.9.2. Check with `node -v` and `npm -v`. In
