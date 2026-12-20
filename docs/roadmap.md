@@ -178,7 +178,10 @@ cluster used WIN1252 and rejected rupee symbols in existing audit records.
 Razorpay Test Mode rejected the full simulated refund through both the
 Refunds API and Dashboard with `invalid request sent`. A later retry again
 returned HTTP 400. Test Mode displayed ₹102.52 current balance and ₹0
-reserve against the requested ₹105 refund. No refund was created.
+reserve against the requested ₹105 refund. Following an authorized second
+synthetic capture, Razorpay processed the original 10500-paise refund.
+Retrying with the same idempotency key returned the same refund. The provider
+API reported exactly one processed refund and 10500 refunded paise.
 
 **Staging receiver prepared.** The deployable receiver exposes the signed
 provider webhook and token-protected state and replay checks. The register
@@ -188,14 +191,14 @@ identical. All 34 tests passed including PostgreSQL. No staging deployment
 or provider-delivered event has been verified. Configure the receiver using
 [the staging setup](sandbox-payments.md#deploy-the-isolated-receiver).
 
-**Next independently verifiable task — provider delivery.** Use a stable
-staging HTTPS endpoint and check Razorpay delivery history against the
-receiver. Request replay for the existing test payment if eligible.
-Verify the signed capture, then obtain a processed test refund and verify
-its replay against the same order. The tax output is an internal draft
-and needs accountant approval before any GST issuance claim. Production
-provider reconciliation and partial returns remain outside the current
-implementation.
+**Next independently verifiable tasks — provider delivery and GST issuance.**
+Deploy the isolated receiver to the approved AWS staging account and verify
+the signed capture and processed refund using provider delivery or replay.
+If the existing events are ineligible, execute a fresh test order and refund
+against the staging URL. Statutory GST credit-note issuance is required for
+the release. The current review draft needs an approved issuer, numbering,
+signature and IRP scope before it can become an issuance workflow. See
+[accountant approval](stock-documents.md#accountant-approval-for-issuance).
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

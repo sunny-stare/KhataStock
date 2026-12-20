@@ -90,3 +90,19 @@ attempt, use a separate test payment method if the previous mock-bank method
 continues returning HTTP 400. Verify that a processed refund matches the new
 capture and amount before counting delivery as passed. See
 [Razorpay's replay guide](https://razorpay.com/docs/webhooks/replay-events?preferred-country=IN).
+
+## Use AWS Lightsail for staging
+
+Build `scripts/razorpay-staging.Dockerfile` from the repository root, target
+Linux AMD64, and publish the image to Lightsail or an approved container
+registry. Use one Nano container instance in the approved region. In the
+Lightsail deployment, expose container port 10000 as HTTP, select it as the
+public endpoint, and use `/healthz` as the health check. AWS supplies the
+stable HTTPS endpoint. Configure the four environment settings above at
+deployment time. The image builds without application data, checkout UI,
+staff routes or rehearsal credentials.
+
+See the [Lightsail deployment guide](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployments.html)
+and [AWS pricing](https://aws.amazon.com/lightsail/pricing/) before provisioning.
+Use the service as a single-replica rehearsal endpoint. A production payment
+receiver needs durable state shared across instances before scaling.

@@ -84,3 +84,21 @@ jobs:
         with:
           name: register-screenshots
           path: browser-results/
+      - name: Smoke test isolated Razorpay staging image
+        shell: bash
+        run: |
+          docker build --file scripts/razorpay-staging.Dockerfile --tag khatastock-razorpay-staging .
+          docker run --detach --name khatastock-razorpay-staging --publish 127.0.0.1:38458:10000 \
+            --env KHATASTOCK_RAZORPAY_TEST_WEBHOOK_SECRET=synthetic-ci-only-secret \
+            --env KHATASTOCK_RAZORPAY_TEST_ORDER_ID=order_fixture \
+            --env KHATASTOCK_RAZORPAY_TEST_SALE_ID=1001 \
+            --env KHATASTOCK_REHEARSAL_TOKEN=$(printf '%064d' 0) khatastock-razorpay-staging
+          trap 'docker rm -f khatastock-razorpay-staging >/dev/null' EXIT
+          base='http://127.0.0.1:38458'
+          for attempt in {1..20}; do
+            if curl --fail --silent --output /dev/null "$base/healthz"; then break; fi
+            sleep 1
+          done
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/healthz")" = 204
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/orders")" = 404
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --json '{}' "$base/webhooks/razorpay/test")" = 401

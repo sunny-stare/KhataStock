@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!config.js
+!fixtures/
+!fixtures/demo.json
+!lib/
+!lib/**
+!routes/
+!routes/razorpay-sandbox.js
+!scripts/
+!scripts/razorpay-staging.js
+!scripts/razorpay-staging.Dockerfile
+!scripts/razorpay-staging.Dockerfile.dockerignore
