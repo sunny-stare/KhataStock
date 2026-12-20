@@ -207,11 +207,23 @@ the printable credit-note specimen and reproduced the original invoice
 byte for byte. The specimen is for demo use only. Production issuance
 and payment persistence require their own verification.
 
-**Next independently verifiable task — v0.6.** Deploy an always-on staging
-service with durable rehearsal state. Restart or replace its receiver,
-replay a signed event and verify that the capture/refund counts survive.
-Then rehearse deploy rollback and backup restore before offering a public
-demo.
+**v0.6 persistent staging in progress.** CloudFormation deployed the
+`khatastock-v05-receiver` stack in Mumbai. The original AWS API Gateway
+URL now invokes the Lambda receiver backed by an on-demand DynamoDB
+table. Live probes returned HTTP 401 for an unsigned POST, HTTP 404 for
+the register path, and HTTP 200 for a valid signed probe. A signed
+capture for an unrelated order reached the DynamoDB read and returned
+HTTP 409 without writing a payment. The expired tunnel is detached.
+The dedicated Razorpay Test Mode webhook remains paused while the
+receiver is bound to the completed rehearsal order.
+
+**Next independently verifiable task — durable provider replay.** Bind
+the persistent receiver to a fresh test order, receive the provider's
+signed capture and refund, then replace the receiver and verify that
+replay leaves the DynamoDB records unchanged. Local tests exercise
+conditional writes through separate handlers. The hosted verification
+has exercised the read path, signature validation, and route isolation.
+Then rehearse staging deploy rollback and recovery.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
