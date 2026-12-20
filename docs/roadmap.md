@@ -176,7 +176,17 @@ UTF-8 PostgreSQL 17.12 cluster passed 33 tests, including migration, concurrent
 receipt and return operations, and logical backup restore. The first local
 cluster used WIN1252 and rejected rupee symbols in existing audit records.
 Razorpay Test Mode rejected the full simulated refund through both the
-Refunds API and Dashboard with `invalid request sent`.
+Refunds API and Dashboard with `invalid request sent`. A later retry again
+returned HTTP 400. Test Mode displayed ₹102.52 current balance and ₹0
+reserve against the requested ₹105 refund. No refund was created.
+
+**Staging receiver prepared.** The deployable receiver exposes the signed
+provider webhook and token-protected state and replay checks. The register
+and production data routes are absent. The focused HTTP test replays the
+exact signed fixture bytes for capture and refund and checks that state stays
+identical. All 34 tests passed including PostgreSQL. No staging deployment
+or provider-delivered event has been verified. Configure the receiver using
+[the staging setup](sandbox-payments.md#deploy-the-isolated-receiver).
 
 **Next independently verifiable task — provider delivery.** Use a stable
 staging HTTPS endpoint and check Razorpay delivery history against the

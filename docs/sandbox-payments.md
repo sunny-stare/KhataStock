@@ -47,3 +47,46 @@ provider refund status, then confirm the signed `refund.processed` event
 records one refund and permits one return. See the
 [refund API](https://razorpay.com/docs/api/refunds/create-normal) and
 [refund webhook events](https://razorpay.com/docs/webhooks/refunds).
+
+## Deploy the isolated receiver
+
+Run the following on a Node 22.14.0 HTTPS staging service from the v0.5
+branch. Use one instance for a rehearsal and keep it running through capture,
+refund and replay. The process builds sale 1001 from the synthetic fixture
+and keeps its evidence in memory. Restarts clear the sale's payment and
+refund evidence.
+
+| Setting | Value |
+|---|---|
+| Install | `npm ci --omit=dev` |
+| Start | `node scripts/razorpay-staging.js` |
+| Health check | `GET /healthz` |
+| Provider webhook | `POST /webhooks/razorpay/test` |
+| Test sale | `KHATASTOCK_RAZORPAY_TEST_SALE_ID=1001` |
+| Provider binding | `KHATASTOCK_RAZORPAY_TEST_ORDER_ID` with the synthetic INR order for 10500 paise |
+| Provider signature | `KHATASTOCK_RAZORPAY_TEST_WEBHOOK_SECRET` matching the dedicated Test Mode webhook |
+| Operator token | `KHATASTOCK_REHEARSAL_TOKEN` with an independent random 64-character hex value |
+
+Put the secrets in the host's secret manager. Terminate HTTPS at the
+hosting ingress, and forward to the receiver's configured `PORT` (default
+10000). The service has no register, invoice, staff API or production
+database connection. Before setting up the provider, verify the public
+health check returns 204, the unsigned webhook returns 401, and register
+routes return 404.
+
+Call `GET /rehearsal/state` with the operator bearer token after each test
+delivery. The receiver keeps the original signed bytes of the first accepted
+capture and refund in process memory for
+`POST /rehearsal/replay/capture` and `POST /rehearsal/replay/refund`.
+Those routes require the same operator token and return the signature
+handler's result. Check for `duplicate` and identical state after replay.
+Never include tokens, signature headers or raw payloads in evidence.
+
+If the original capture is eligible for provider replay, select just its
+payment ID, the test webhook URL and `payment.captured`. If it is ineligible,
+create another ₹105 Razorpay Test Mode order, restart the isolated receiver
+with the new binding, and use the documented test checkout. For a fresh refund
+attempt, use a separate test payment method if the previous mock-bank method
+continues returning HTTP 400. Verify that a processed refund matches the new
+capture and amount before counting delivery as passed. See
+[Razorpay's replay guide](https://razorpay.com/docs/webhooks/replay-events?preferred-country=IN).

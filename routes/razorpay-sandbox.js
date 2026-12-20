@@ -85,30 +85,36 @@ function processRefund(db, settings, refund) {
   return recordRefund(db, settings, refund);
 }
 
-function mountSandboxWebhook(app, settings) {
+async function receiveSandboxEvent(repository, settings, rawBody, signature) {
+  const expected = createHmac('sha256', settings.secret).update(rawBody).digest();
+  if (!/^[a-f0-9]{64}$/i.test(signature) || !timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
+    return reply(401, { error: 'Invalid webhook signature' });
+  }
+
+  let event;
+  try {
+    event = JSON.parse(rawBody.toString('utf8'));
+  } catch {
+    return reply(400, { error: 'Invalid webhook JSON' });
+  }
+  if (typeof event?.event !== 'string') return reply(400, { error: 'Missing event type' });
+  if (event.event === 'payment.captured') {
+    return repository.transact(db => processCapture(db, settings, event.payload?.payment?.entity));
+  }
+  if (event.event === 'refund.processed') {
+    return repository.transact(db => processRefund(db, settings, event.payload?.refund?.entity));
+  }
+  return reply(200, { result: 'ignored' });
+}
+
+function mountSandboxWebhook(app, settings, onRecorded) {
   app.post('/webhooks/razorpay/test', express.raw({ type: 'application/json', limit: '32kb', inflate: false }),
     async function (req, res, next) {
       if (!Buffer.isBuffer(req.body)) return res.status(415).json({ error: 'Expected application/json' });
       const signature = req.get('X-Razorpay-Signature') || '';
-      const expected = createHmac('sha256', settings.secret).update(req.body).digest();
-      if (!/^[a-f0-9]{64}$/i.test(signature) || !timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
-        return res.status(401).json({ error: 'Invalid webhook signature' });
-      }
-
-      let event;
       try {
-        event = JSON.parse(req.body.toString('utf8'));
-      } catch {
-        return res.status(400).json({ error: 'Invalid webhook JSON' });
-      }
-      if (typeof event?.event !== 'string') return res.status(400).json({ error: 'Missing event type' });
-      const isCapture = event.event === 'payment.captured';
-      if (!isCapture && event.event !== 'refund.processed') return res.json({ result: 'ignored' });
-
-      try {
-        const { status, body } = await req.app.locals.repository.transact(db => isCapture
-          ? processCapture(db, settings, event.payload?.payment?.entity)
-          : processRefund(db, settings, event.payload?.refund?.entity));
+        const { status, body } = await receiveSandboxEvent(req.app.locals.repository, settings, req.body, signature);
+        if (body.result === 'recorded') onRecorded?.(body, req.body, signature);
         res.status(status).json(body);
       } catch (error) {
         next(error);
@@ -116,4 +122,4 @@ function mountSandboxWebhook(app, settings) {
     });
 }
 
-module.exports = { sandboxSettings, mountSandboxWebhook };
+module.exports = { sandboxSettings, mountSandboxWebhook, receiveSandboxEvent };
