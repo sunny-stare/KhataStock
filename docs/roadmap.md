@@ -297,10 +297,15 @@ checkout inside an ignored rehearsal directory cannot run the suite twice.
 All 35 tests passed with PostgreSQL 17.12, and the synthetic store restore
 matched stock, Khata balances, receipts, and invoice bytes.
 
-**Next independently verifiable task — finish the alert review.** Confirm
-the GitHub security alert queues and the npm advisory audit before starting
-v0.7 store isolation. Then exercise two stores with overlapping product IDs
-and verify that a transfer reconciles stock on both sides.
+Dependabot alerts were enabled and returned no entries. GitHub secret
+scanning returned no entries and push protection is enabled. The npm audit
+reported zero advisories across the locked dependency tree. GitHub default
+CodeQL scanning passed for Actions and JavaScript/TypeScript on `main`
+and reported no alerts. [CodeQL run](https://github.com/sunny-stare/KhataStock/actions/runs/51123808271)
+
+**Next independently verifiable task — v0.7 store isolation.** Exercise two
+stores with overlapping product IDs and verify that a transfer reconciles
+stock on both sides.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
