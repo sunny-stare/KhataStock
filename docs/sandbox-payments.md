@@ -123,3 +123,36 @@ before and after. A disposable copy generated the credit-note specimen
 using the verified payment and refund. The original invoice was unchanged.
 The API Gateway URL is stable. Hosting the upstream continuously is a
 v0.6 deployment task.
+
+## Persistent receiver on AWS
+
+The Lambda receiver uses the same Razorpay Test Mode verification and
+reconciliation logic. A DynamoDB on-demand table stores the normalized
+payment and refund, keyed by the configured Razorpay order. Conditional
+writes preserve the record across concurrent handlers and restarts. The
+table does not store signed bodies or credentials.
+
+Build the inline function from the checkout root.
+
+```powershell
+New-Item -Path .git/lambda-build -ItemType Directory -Force
+npx --yes esbuild@0.25.12 scripts/razorpay-lambda.js --bundle --platform=node --target=node22 --external:@aws-sdk/client-dynamodb --minify --outfile=.git/lambda-build/index.cjs
+@'
+const fs = require('node:fs');
+const template = JSON.parse(fs.readFileSync('infrastructure/razorpay-staging.template.json', 'utf8'));
+template.Resources.Receiver.Properties.Code.ZipFile = fs.readFileSync('.git/lambda-build/index.cjs', 'utf8');
+fs.writeFileSync('.git/lambda-build/razorpay-staging.json', JSON.stringify(template));
+'@ | node -
+```
+
+Submit the generated CloudFormation template in the API Gateway region.
+Use the existing HTTP API ID, a synthetic provider order, and the webhook
+secret as parameters. The role can read and conditionally write only the
+rehearsal table and publish its logs. The stack grants invocation from
+the existing API's default stage and exact POST route.
+
+After deployment, attach the stack's `IntegrationId` to the existing route
+to retain its URL. Confirm an unsigned POST returns 401 and unrelated
+routes return 404 before enabling the Test Mode webhook. To verify
+persistence, repeat a signed delivery after a receiver replacement and
+compare the normalized DynamoDB item.

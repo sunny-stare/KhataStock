@@ -207,11 +207,89 @@ the printable credit-note specimen and reproduced the original invoice
 byte for byte. The specimen is for demo use only. Production issuance
 and payment persistence require their own verification.
 
-**Next independently verifiable task — v0.6.** Deploy an always-on staging
-service with durable rehearsal state. Restart or replace its receiver,
-replay a signed event and verify that the capture/refund counts survive.
-Then rehearse deploy rollback and backup restore before offering a public
-demo.
+**v0.6 persistent staging in progress.** CloudFormation deployed the
+`khatastock-v05-receiver` stack in Mumbai. The original AWS API Gateway
+URL now invokes the Lambda receiver backed by an on-demand DynamoDB
+table. Live probes returned HTTP 401 for an unsigned POST, HTTP 404 for
+the register path, and HTTP 200 for a valid signed probe. A signed
+capture for an unrelated order reached the DynamoDB read and returned
+HTTP 409 without writing a payment. The expired tunnel is detached.
+The dedicated Razorpay Test Mode webhook remains paused while the
+receiver is bound to the completed rehearsal order.
+
+The authorized fresh order attempt was rejected by Razorpay before an
+order ID was returned. Updating the existing Test Mode credential's IP
+allowlist restored a refund lookup, while the Orders API continued to
+deny test-order reads and creation. The deployed Lambda and current order
+binding were left intact. No additional checkout or refund was sent.
+
+**v0.6 AWS payment durability verified, 21 December 2026.** On receiver
+revision `bb90549`, Razorpay Test Mode order `order_UEncWYC0gX2rxJ` started
+with no DynamoDB item. Razorpay captured `pay_UEnlaH3fhIGuks` for 10500
+INR paise and processed the full refund `rfnd_UEnmZuvTMlhben`. A retry of
+the provider refund request returned the same refund ID. The signed capture
+created version 1 and the signed processed-refund event advanced it to version 2.
+
+CloudFormation change set `durable-replay-UEncWYC0gX2rxJ` replaced
+`khatastock-v05-receiver` with `khatastock-v05-receiver-replay` in Mumbai
+while keeping the same DynamoDB table and API Gateway integration. The
+temporary recording build encrypted the two original signed deliveries to
+a local key and was removed with the old receiver. Replaying the original
+bytes and signatures through the replacement returned HTTP 200 with
+`duplicate` for both events. Strongly consistent reads before replacement
+and after each replay showed the same version-2 item, with one 10500-paise
+capture and one 10500-paise refund. Its normalized record SHA-256 was
+`ccaec70142238c3d8e3474305a8a08557264709c3fedd5d1181009f535991996`.
+The replacement returned 401 for unsigned POSTs and 404 for the register
+API. Both focused Razorpay tests passed. The dedicated provider webhook was
+returned to its paused state after the original deliveries.
+
+**v0.6 staging deployment, rollback and recovery verified, 22 December 2026.**
+A clean checkout of `bb90549` passed `npm ci` on Node 22.14.0 and
+npm 10.9.2. The bundled receiver was deployed to the existing Mumbai
+Test Mode stack through the `recovery-clean-bb90549` change set in 32.7 seconds.
+The `recovery-bad-bb90549` change set pointed Lambda at a missing handler.
+CloudWatch recorded `Runtime.HandlerNotFound` and one API Gateway 5xx
+at 06:55 UTC. The smoke check's exact HTTP 502 assertion failed, so the
+rehearsal used the logged runtime error and 5xx metric as failure evidence.
+The `recovery-rollback-bb90549` change set restored the known-good handler
+and code SHA-256 in 23.6 seconds. After rollback, the public route returned
+401 for an unsigned POST, 404 for the register path and 200 with
+`duplicate` for both signed rehearsal probes. The source payment item
+retained its original version and checksum.
+
+- [x] **Store recovery.** The register ran from the clean checkout against
+  disposable UTF-8 PostgreSQL 17.12 databases. The logical backup restored
+  into a second database with an identical snapshot and reconciliation
+  report. All four SKUs matched, including two on hand, two held and zero
+  sellable for the reference SKU. The ₹105 debit and ₹50.05 settlement
+  rebuilt a ₹54.95 Khata balance. Invoice 1001 reprinted byte-for-byte with
+  ₹5 GST and a ₹105 total. Both keyed retries returned the original
+  HTTP 201 receipts, and a second backup confirmed they changed no records.
+  All 35 tests passed, including the PostgreSQL suite.
+- [x] **Payment recovery.** DynamoDB on-demand backup
+  `01797922115095-8bcc8704` restored to
+  `khatastock-recovery-bb90549-01797922115095`. Strongly consistent reads
+  of both tables matched every item. The rehearsal order retained one
+  ₹105 capture and one ₹105 refund at version 2. A clean-checkout receiver
+  with a read-only adapter to the restored table returned `duplicate` for
+  both signed fixture events. The public webhook remains on the original
+  table. The backup and restored table remain available in staging.
+
+**v0.6 staging monitoring and hosted demo verified, 22 December 2026.**
+Forty signed Test Mode webhook probes returned HTTP 200 with `duplicate`
+and zero errors. Client p50 and p95 were 111 ms and 3,809 ms. A controlled
+HTTP 500 moved the CloudWatch staging alarm to `ALARM`. Four successful
+recovery probes produced a zero-5xx datapoint and returned it to `OK`.
+The public HTTPS synthetic demo completed the last-unit sale, settlement,
+invoice reprint and cancellation. Its 61 measured requests had p50 of
+400 ms, p95 of 477 ms, two expected conflicts and zero unexpected errors.
+See the [monitoring rehearsal](results/staging-monitoring.md) for the
+workloads, environment, timestamps and error rates.
+
+**v0.6 public register verified, 22 December 2026.** Two runs against the same AWS HTTPS endpoint verified isolated fresh sessions before and after a Lambda deployment restart. Each run completed all 61 measured requests with zero unexpected errors. The checkout and settlement retries preserved their receipts, the ₹105 invoice reprinted identically, and a separate session saw the original fixture. See the [public demo and evidence](public-demo.md).
+
+**Next independently verifiable task — v0.7 store isolation.** Exercise two stores with overlapping product IDs and verify that a transfer reconciles stock on both sides.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

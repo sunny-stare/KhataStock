@@ -1,0 +1,98 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "KhataStock persistent Razorpay Test Mode receiver for an existing HTTP API",
+  "Parameters": {
+    "GatewayId": { "Type": "String", "AllowedPattern": "[a-z0-9]+", "Description": "Existing Mumbai HTTP API ID" },
+    "ProviderOrderId": { "Type": "String", "AllowedPattern": "order_[A-Za-z0-9]{1,64}" },
+    "WebhookSecret": { "Type": "String", "NoEcho": true, "MinLength": "32" }
+  },
+  "Resources": {
+    "RehearsalRecords": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [{ "AttributeName": "orderId", "AttributeType": "S" }],
+        "KeySchema": [{ "AttributeName": "orderId", "KeyType": "HASH" }]
+      }
+    },
+    "RehearsalLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": { "LogGroupName": { "Fn::Sub": "/aws/lambda/${AWS::StackName}" }, "RetentionInDays": 3 }
+    },
+    "ReceiverRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow",
+            "Principal": { "Service": "lambda.amazonaws.com" },
+            "Action": "sts:AssumeRole"
+          }]
+        },
+        "Policies": [{
+          "PolicyName": "rehearsal-records-and-logs",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [{
+              "Effect": "Allow",
+              "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+              "Resource": { "Fn::GetAtt": ["RehearsalRecords", "Arn"] }
+            }, {
+              "Effect": "Allow",
+              "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+              "Resource": { "Fn::GetAtt": ["RehearsalLogs", "Arn"] }
+            }]
+          }
+        }]
+      }
+    },
+    "Receiver": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": { "Ref": "AWS::StackName" },
+        "Runtime": "nodejs22.x",
+        "Handler": "index.handler",
+        "Role": { "Fn::GetAtt": ["ReceiverRole", "Arn"] },
+        "Timeout": 5,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "KHATASTOCK_STAGING_TABLE": { "Ref": "RehearsalRecords" },
+            "KHATASTOCK_RAZORPAY_TEST_WEBHOOK_SECRET": { "Ref": "WebhookSecret" },
+            "KHATASTOCK_RAZORPAY_TEST_ORDER_ID": { "Ref": "ProviderOrderId" },
+            "KHATASTOCK_RAZORPAY_TEST_SALE_ID": "1001"
+          }
+        },
+        "Code": { "ZipFile": "__BUNDLED_RECEIVER__" }
+      }
+    },
+    "GatewayInvocation": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "Receiver" },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceAccount": { "Ref": "AWS::AccountId" },
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${GatewayId}/$default/POST/webhooks/razorpay/test"
+        }
+      }
+    },
+    "GatewayIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": { "Ref": "GatewayId" },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": { "Fn::GetAtt": ["Receiver", "Arn"] },
+        "PayloadFormatVersion": "2.0"
+      }
+    }
+  },
+  "Outputs": {
+    "IntegrationId": { "Value": { "Ref": "GatewayIntegration" } },
+    "RehearsalTable": { "Value": { "Ref": "RehearsalRecords" } },
+    "ReceiverFunction": { "Value": { "Ref": "Receiver" } }
+  }
+}

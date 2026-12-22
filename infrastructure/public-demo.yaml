@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  RestartGeneration:
+    Type: String
+    Default: '1'
+Resources:
+  Sessions:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  Register:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./package/
+      Handler: scripts/public-demo.handler
+      Runtime: nodejs22.x
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          DEMO_TABLE: !Ref Sessions
+          RESTART_GENERATION: !Ref RestartGeneration
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:GetItem', 'dynamodb:PutItem']
+              Resource: !GetAtt Sessions.Arn
+      Events:
+        Demo:
+          Type: HttpApi
+Outputs:
+  URL:
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  FunctionName:
+    Value: !Ref Register
