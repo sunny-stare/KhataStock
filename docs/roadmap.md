@@ -289,7 +289,18 @@ workloads, environment, timestamps and error rates.
 
 **v0.6 public register verified, 22 December 2026.** Two runs against the same AWS HTTPS endpoint verified isolated fresh sessions before and after a Lambda deployment restart. Each run completed all 61 measured requests with zero unexpected errors. The checkout and settlement retries preserved their receipts, the ₹105 invoice reprinted identically, and a separate session saw the original fixture. See the [public demo and evidence](public-demo.md).
 
-**Next independently verifiable task — v0.7 store isolation.** Exercise two stores with overlapping product IDs and verify that a transfer reconciles stock on both sides.
+**Pre-v0.7 repository check.** GitHub resolves v0.6.0 to `1a743cb` and
+retains the four source commits on PR #3. The squash merge carries their
+changes on `main`. [Verification passed on main](https://github.com/sunny-stare/KhataStock/actions/runs/51035036762).
+The test command now limits discovery to `test/*.test.js`, so an isolated
+checkout inside an ignored rehearsal directory cannot run the suite twice.
+All 35 tests passed with PostgreSQL 17.12, and the synthetic store restore
+matched stock, Khata balances, receipts, and invoice bytes.
+
+**Next independently verifiable task — finish the alert review.** Confirm
+the GitHub security alert queues and the npm advisory audit before starting
+v0.7 store isolation. Then exercise two stores with overlapping product IDs
+and verify that a transfer reconciles stock on both sides.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
