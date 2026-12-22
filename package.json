@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "demo": "node server.js --demo",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "init:local": "node -e \"console.log(require('./lib/store').initialize() ? 'Created data/db.json' : 'data/db.json already exists')\"",
     "db:migrate": "node scripts/database.js migrate",
     "db:import": "node scripts/database.js import",
