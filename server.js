@@ -11,17 +11,30 @@ var store = require('./lib/store');
 var orders = require('./lib/orders');
 var invoice = require('./lib/invoice');
 var { readRoute } = require('./lib/repository-route');
-var { configuredAccounts, mountStaffSessions } = require('./lib/staff-sessions');
+var { configuredAccounts, mountStaffSessions, staffStores } = require('./lib/staff-sessions');
 var { configuredStaffRole } = require('./lib/staff-access');
+var { defaultStoreId } = require('./lib/store-id');
 
 var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
 var customerRoutes = require('./routes/customers');
 var stockDocumentRoutes = require('./routes/stock-documents');
+var stockTransferRoutes = require('./routes/stock-transfers');
 var reportRoutes = require('./routes/reports');
 var { sandboxSettings, mountSandboxWebhook } = require('./routes/razorpay-sandbox');
 
 function createApp(repository = store, staffRole = configuredStaffRole(), accounts = configuredAccounts(process.env.KHATASTOCK_STAFF_ACCOUNTS)) {
+  function selectStore(req, res, next) {
+    const allowed = staffStores(req.staff);
+    const id = req.get('X-KhataStock-Store') ?? allowed[0];
+    if (!allowed.includes(id) || (!repository.forStore && id !== defaultStoreId)) {
+      return res.status(403).json({ error: 'Store access forbidden' });
+    }
+    req.storeId = id;
+    req.repository = repository.forStore ? repository.forStore(id) : repository;
+    next();
+  }
+
   var app = express();
   app.locals.repository = repository;
   app.locals.staffRole = accounts ? null : staffRole;
@@ -40,14 +53,15 @@ function createApp(repository = store, staffRole = configuredStaffRole(), accoun
   app.use(express.static(path.join(__dirname, 'public')));
 
   var requireStaff = mountStaffSessions(app, accounts);
-  app.use('/api', requireStaff);
+  app.use('/api', requireStaff, selectStore);
   app.use('/api', productRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', customerRoutes);
   app.use('/api', reportRoutes);
   app.use('/api', stockDocumentRoutes);
+  app.use('/api', stockTransferRoutes);
 
-  app.get('/orders/:id/invoice', requireStaff, readRoute(function (req, res, db) {
+  app.get('/orders/:id/invoice', requireStaff, selectStore, readRoute(function (req, res, db) {
     var order = orders.get(db, req.params.id);
     if (!order) return res.status(404).send('Order not found');
     res.send(invoice.render(order));
@@ -62,12 +76,14 @@ async function start() {
   var staffRole = accounts ? null : configuredStaffRole();
   var url = process.env.KHATASTOCK_DATABASE_URL;
   var postgres = !config.demo && url;
+  const storeIds = [...new Set(accounts ? [...accounts.values()].flatMap(({ staff }) => staffStores(staff)) : [defaultStoreId])];
+  if (!postgres && storeIds.some(id => id !== defaultStoreId)) throw new Error('Multiple stores require PostgreSQL');
   var repository = store;
   if (postgres) {
     var pool = require('./lib/postgres/pool')(url);
     repository = require('./lib/postgres/repository')(pool);
     try {
-      await repository.read();
+      for (const id of storeIds) await repository.forStore(id).read();
     } catch (error) {
       await pool.end();
       throw error;

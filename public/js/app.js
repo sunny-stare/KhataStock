@@ -3,6 +3,10 @@ var cartQuantities = {}; // productId -> qty
 var activeCategory = 'all';
 var customersList = [];
 var signedInStaff = null;
+var sessionLoaded = false;
+var checkoutSending = false;
+var catalogLoaded = false;
+var customersLoaded = false;
 
 function escapeHtml(value) {
   var entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -23,7 +27,7 @@ function get(url, cb) {
   x.send();
 }
 
-function post(url, data, cb, key) {
+function post(url, data, cb, key, origin) {
   var x = new XMLHttpRequest();
   x.open('POST', url);
   x.onerror = function () {
@@ -32,6 +36,10 @@ function post(url, data, cb, key) {
   x.ontimeout = x.onerror;
   x.setRequestHeader('Content-Type', 'application/json');
   x.setRequestHeader('X-KhataStock-Request', '1');
+  if (origin) {
+    x.setRequestHeader('X-KhataStock-Staff', origin.staffId);
+    x.setRequestHeader('X-KhataStock-Store', origin.storeId);
+  }
   if (key) {
     x.setRequestHeader('Idempotency-Key', key);
     x.timeout = 15000;
@@ -79,6 +87,111 @@ function postOperation(kind, url, data, cb) {
     }
     cb(status, result);
   }, pending.key);
+}
+
+function checkoutSlot() {
+  return operationSlot('checkout') + ':' + (signedInStaff.storeIds?.[0] ?? 'default');
+}
+
+function queuedCheckout() {
+  if (!signedInStaff) return null;
+  return JSON.parse(sessionStorage.getItem(checkoutSlot()) || 'null');
+}
+
+function restoreLegacyCheckout() {
+  // Older registers saved checkout retries under the staff ID in the default store.
+  if (!signedInStaff || (signedInStaff.storeIds?.[0] ?? 'default') !== 'default' || queuedCheckout()) return;
+  var legacy = pendingOperation('checkout');
+  if (!legacy) return;
+  var [, payload] = JSON.parse(legacy.request);
+  sessionStorage.setItem(checkoutSlot(), JSON.stringify({
+    payload: payload, key: legacy.key, staffId: signedInStaff.id, storeId: 'default'
+  }));
+  sessionStorage.removeItem(operationSlot('checkout'));
+}
+
+function lockCheckoutCart(locked) {
+  document.querySelectorAll('#products .qty-stepper button, #products .qty-stepper input, ' +
+    '#clear-cart, #customer-select, #customer, #payment-mode, #order-status, #coupon, #promo-chips button')
+    .forEach(function (control) { control.disabled = locked; });
+}
+
+function checkoutStatus(text, status) {
+  var msg = document.getElementById('msg');
+  msg.className = status || '';
+  msg.textContent = text;
+}
+
+function showQueuedCheckout(entry, status) {
+  lockCheckoutCart(true);
+  var place = document.getElementById('place');
+  place.disabled = checkoutSending || Boolean(entry.rejection && !(catalogLoaded && customersLoaded));
+  place.textContent = entry.rejection ? 'Review rejected order' : 'Sync queued order';
+  document.getElementById('checkout-draft').hidden = true;
+  document.getElementById('queued-order').hidden = false;
+  document.getElementById('queued-order-items').textContent = entry.payload.items.map(function (item) {
+    return item.name + ' × ' + item.qty;
+  }).join(', ');
+  if (entry.rejection) return checkoutStatus('Checkout rejected. ' + entry.rejection, 'err');
+  checkoutStatus(status || 'Order queued in this tab. Stock and billing are confirmed after sync.');
+}
+
+function enableCheckoutReview() {
+  if (catalogLoaded && customersLoaded && queuedCheckout()?.rejection) {
+    document.getElementById('place').disabled = false;
+  }
+}
+
+function clearQueuedCheckout() {
+  sessionStorage.removeItem(checkoutSlot());
+  lockCheckoutCart(false);
+  document.getElementById('checkout-draft').hidden = false;
+  document.getElementById('queued-order').hidden = true;
+  document.getElementById('place').textContent = 'Place Order & Commit Stock';
+}
+
+function syncCheckout(entry, focusInvoice) {
+  if (!entry || entry.rejection || checkoutSending) return;
+  if (!navigator.onLine) return showQueuedCheckout(entry);
+  checkoutSending = true;
+  showQueuedCheckout(entry, 'Syncing queued order…');
+  post('/api/orders', entry.payload, function (status, result) {
+    checkoutSending = false;
+    var place = document.getElementById('place');
+    place.disabled = false;
+    if (status === 401) return window.location.reload();
+    if (status === 201 && Number.isSafeInteger(result?.id) && result.id > 0) {
+      clearQueuedCheckout();
+      return checkoutResult(status, result, focusInvoice);
+    }
+    if (status === 403) {
+      return showQueuedCheckout(entry, 'Order still queued. Sign in to its original staff account and store to sync it.');
+    }
+    if ([400, 409, 422].includes(status)) {
+      entry.rejection = result?.error || 'Review the cart and try again.';
+      sessionStorage.setItem(checkoutSlot(), JSON.stringify(entry));
+      catalogLoaded = false;
+      customersLoaded = false;
+      showQueuedCheckout(entry);
+      loadProducts();
+      loadCustomersDropdown();
+      return;
+    }
+    showQueuedCheckout(entry, 'Order still queued. Sync will retry on reconnect, or you can retry from this tab.');
+  }, entry.key, entry);
+}
+
+function reviewCheckout(entry) {
+  clearQueuedCheckout();
+  cartQuantities = Object.fromEntries(entry.payload.items.map(function (item) { return [item.id, item.qty]; }));
+  document.getElementById('customer-select').value = entry.payload.customerId ?? '';
+  document.getElementById('customer-select').onchange();
+  document.getElementById('customer').value = entry.payload.customer;
+  document.getElementById('payment-mode').value = entry.payload.paymentMode;
+  document.getElementById('order-status').value = entry.payload.status;
+  document.getElementById('coupon').value = entry.payload.coupon;
+  renderCatalogTable();
+  updateCartPreview();
 }
 
 function fmtMoney(n) {
@@ -177,6 +290,7 @@ function renderCatalogTable() {
   }
 
   document.querySelector('#products tbody').innerHTML = html;
+  if (queuedCheckout()) lockCheckoutCart(true);
 }
 
 window.stepQty = function (productId, delta) {
@@ -248,6 +362,11 @@ function updateCartPreview() {
   }
   listEl.className = '';
   listEl.innerHTML = miniHtml;
+  document.getElementById('preview-subtotal').textContent = '—';
+  document.getElementById('preview-discount').textContent = '—';
+  document.getElementById('preview-tax').textContent = '—';
+  document.getElementById('preview-total').textContent = '—';
+  feedbackEl.textContent = '';
 
   post('/api/pricing/preview', { items: items, coupon: couponCode }, function (status, res) {
     if (version !== previewVersion || !res || !res.totals) return;
@@ -275,8 +394,10 @@ function loadProducts() {
   get('/api/products', function (data) {
     if (!data) return;
     allProducts = data;
+    catalogLoaded = true;
     renderCatalogTable();
     renderInventoryAuditTable();
+    enableCheckoutReview();
   });
 }
 
@@ -284,6 +405,7 @@ function loadCustomersDropdown() {
   get('/api/customers', function (data) {
     if (!data || !data.customers) return;
     customersList = data.customers;
+    customersLoaded = true;
 
     var posSelect = document.getElementById('customer-select');
     var settleSelect = document.getElementById('settle-customer');
@@ -298,6 +420,7 @@ function loadCustomersDropdown() {
     }
 
     posSelect.innerHTML = posOpts;
+    enableCheckoutReview();
     settleSelect.innerHTML = settleOpts;
 
     renderKhataTable(data.customers, data.settlements || []);
@@ -571,12 +694,13 @@ document.getElementById('clear-cart').onclick = function () {
 };
 
 document.getElementById('place').onclick = function () {
+  var entry = queuedCheckout();
+  if (entry?.rejection) return reviewCheckout(entry);
+  if (entry) return syncCheckout(entry, true);
+
   var items = getSelectedCartItems();
-  var msg = document.getElementById('msg');
   if (!items.length && !pendingOperation('checkout')) {
-    msg.className = 'err';
-    msg.innerHTML = 'Pick at least one item from the catalog';
-    return;
+    return checkoutStatus('Pick at least one item from the catalog', 'err');
   }
 
   var selectedCustId = document.getElementById('customer-select').value;
@@ -589,25 +713,39 @@ document.getElementById('place').onclick = function () {
     coupon: document.getElementById('coupon').value
   };
 
+  if (signedInStaff) {
+    entry = {
+      payload: payload, key: crypto.randomUUID(), staffId: signedInStaff.id,
+      storeId: signedInStaff.storeIds?.[0] ?? 'default'
+    };
+    try {
+      sessionStorage.setItem(checkoutSlot(), JSON.stringify(entry));
+    } catch (error) {
+      return checkoutStatus('The order could not be saved in this tab. Free browser storage before trying again.', 'err');
+    }
+    return syncCheckout(entry, true);
+  }
+
   document.getElementById('place').disabled = true;
   postOperation('checkout', '/api/orders', payload, function (status, res) {
     document.getElementById('place').disabled = false;
-    if (status === 201) {
-      cartQuantities = {};
-      msg.className = 'ok';
-      msg.innerHTML = '<strong>Order #' + Number(res.id) + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
-        ' &middot; <a href="/orders/' + Number(res.id) + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
-      msg.querySelector("a").focus();
-      loadProducts();
-      updateCartPreview();
-      loadDashboardSummary();
-      loadCustomersDropdown();
-    } else {
-      msg.className = 'err';
-      msg.textContent = (res && res.error) ? res.error : 'Order failed';
-    }
+    checkoutResult(status, res, true);
   });
 };
+
+function checkoutResult(status, res, focusInvoice) {
+  if (status !== 201) return checkoutStatus(res?.error || 'Order failed', 'err');
+  cartQuantities = {};
+  var msg = document.getElementById('msg');
+  msg.className = 'ok';
+  msg.innerHTML = '<strong>Order #' + Number(res.id) + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
+    ' &middot; <a href="/orders/' + Number(res.id) + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
+  if (focusInvoice) msg.querySelector('a').focus();
+  loadProducts();
+  updateCartPreview();
+  loadDashboardSummary();
+  loadCustomersDropdown();
+}
 
 document.getElementById('btn-filter-orders').onclick = function () {
   loadOrders();
@@ -678,28 +816,45 @@ document.getElementById('staff-sign-out').onclick = function () {
   });
 };
 
-get('/api/staff/session', function (session) {
-  if (!session) return;
-  if (session.required && !session.staff) {
-    document.getElementById('staff-sign-in').hidden = false;
-    document.getElementById('staff-id').focus();
-    return;
+function loadRegisterSession() {
+  get('/api/staff/session', function (session) {
+    if (!session || sessionLoaded) return;
+    sessionLoaded = true;
+    if (session.required && !session.staff) {
+      document.getElementById('staff-sign-in').hidden = false;
+      document.getElementById('staff-id').focus();
+      return;
+    }
+    signedInStaff = session.staff;
+    document.getElementById('staff-sign-out').hidden = !signedInStaff;
+    document.getElementById('register').hidden = false;
+    if (signedInStaff?.role === 'accountant') {
+      document.getElementById('place').hidden = true;
+      document.getElementById('btn-record-settlement').hidden = true;
+    }
+    startRegister();
+  });
+}
+
+window.addEventListener('online', function () {
+  if (!sessionLoaded) return loadRegisterSession();
+  var entry = queuedCheckout();
+  if (entry && signedInStaff.role !== 'accountant') {
+    if (entry.rejection) {
+      if (!catalogLoaded) loadProducts();
+      if (!customersLoaded) loadCustomersDropdown();
+    } else {
+      syncCheckout(entry, false);
+    }
   }
-  signedInStaff = session.staff;
-  document.getElementById('staff-sign-out').hidden = !signedInStaff;
-  document.getElementById('register').hidden = false;
-  if (signedInStaff?.role === 'accountant') {
-    document.getElementById('place').hidden = true;
-    document.getElementById('btn-record-settlement').hidden = true;
-  }
-  startRegister();
 });
+loadRegisterSession();
 
 function startRegister() {
   if (!signedInStaff || signedInStaff.role === 'manager') {
     document.getElementById('supplier-receipt-panel').hidden = false;
   }
-  if (pendingOperation('checkout')) {
+  if (!signedInStaff && pendingOperation('checkout')) {
     document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
   }
   if (pendingOperation('settlement')) {
@@ -709,4 +864,10 @@ function startRegister() {
   loadCustomersDropdown();
   loadDashboardSummary();
   loadGstReconciliation();
+  if (signedInStaff && signedInStaff.role !== 'accountant') {
+    restoreLegacyCheckout();
+    var entry = queuedCheckout();
+    if (entry?.rejection) showQueuedCheckout(entry);
+    else syncCheckout(entry, false);
+  }
 }

@@ -303,9 +303,60 @@ reported zero advisories across the locked dependency tree. GitHub default
 CodeQL scanning passed for Actions and JavaScript/TypeScript on `main`
 and reported no alerts. [CodeQL run](https://github.com/sunny-stare/KhataStock/actions/runs/51123808271)
 
-**Next independently verifiable task — v0.7 store isolation.** Exercise two
-stores with overlapping product IDs and verify that a transfer reconciles
-stock on both sides.
+**v0.7 started from `6eef07c`.** Migration 004 scopes PostgreSQL records,
+counters and retry keys to the store and puts existing data in `default`.
+Staff account assignments select the store for checkout, reports, exports
+and invoice reprints. Managers with access to both stores can transfer
+sellable units between matching catalog records. The transfer commits both
+stock movements, both audit entries and the retry receipt together.
+See [store isolation and transfers](postgresql.md#store-isolation-and-transfers).
+
+- [x] **Store isolation and transfers.** The offline locked install and all
+  36 tests passed on Windows with Node 22.14.0, npm 10.9.2 and a disposable
+  UTF-8 PostgreSQL 16.16 cluster. Two synthetic stores used the same product,
+  customer and order IDs. The test proved store-scoped access and reprints,
+  matched one outgoing movement to one incoming movement, preserved held
+  stock, and replayed a concurrent duplicate with a single receipt. Two
+  transfers in opposite directions completed, and a forced destination
+  write failure rolled back both stores.
+
+The browser register opens the account's first assigned store. The API
+supports explicit store selection. Shop and tax configuration is shared.
+Per-store settings and coordinated multi-store recovery still need their own
+design and rehearsal before a live rollout.
+
+- [x] **Offline checkout and conflict handling.** Chrome 159 and a disposable
+  PostgreSQL 16.16 database ran `node scripts/browser-offline-checkout.js`.
+  Two signed-in tills queued the same last sellable unit while disconnected.
+  On reconnect, one returned HTTP 201 and the other returned HTTP 409 with
+  an out-of-stock message that survived reload. The test dropped the winning
+  response and reloaded the tab. The same key recovered the original ₹105
+  receipt, and the database retained one stock deduction, both held units
+  and one Khata debit. The other staff identity received HTTP 403 when
+  attempting the same replay. The other store's snapshot stayed identical.
+  All 36 tests and the 390 and 1280 pixel keyboard browser checks passed.
+
+The [offline checkout](postgresql.md#offline-checkout) holds one order per
+signed-in account and store in a tab. Staff open the register while connected
+and keep the tab open until sync. Server pricing and stock at sync determine
+the result.
+
+**v0.7 release candidate verified locally.** A clean export of `5fa15d3`
+passed the locked install, all 36 tests, the disconnected-till rehearsal and
+both keyboard widths on Windows with Node 22.14.0, npm 10.9.2, PostgreSQL
+17.12 and Chrome 159. Both offline checkout screenshots were reviewed. The
+export contained no application database before or after the tests.
+
+**v0.7 GitHub verification passed.** [PR #5](https://github.com/sunny-stare/KhataStock/pull/5)
+passed [Verification on PostgreSQL 17](https://github.com/sunny-stare/KhataStock/actions/runs/51358199684),
+including the locked install, offline checkout race, keyboard workflows and
+isolated webhook smoke test. The run uploaded the
+[register screenshots](https://github.com/sunny-stare/KhataStock/actions/runs/51358199684/artifacts/17673587202).
+
+**Next independently verifiable task after tagging v0.7.0 — v0.8 demand forecasting.**
+Use a synthetic, store-scoped sales history to compare the first forecast with
+a simple baseline on held-out periods. Record the error metric and confirm
+that staff can only read results for their assigned stores.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -333,7 +384,7 @@ The labels below are planning targets, not published versions.
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
-| v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Simulate disconnected tills and duplicate sync. Account for every stock movement and surface conflicts. |
+| v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
 | v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Compare forecasts with a simple baseline on held-out periods. Trace answers to authorized records and test access boundaries. |
 | v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |

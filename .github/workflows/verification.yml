@@ -80,6 +80,10 @@ jobs:
         run: |
           node scripts/browser-register.js 1280
           node scripts/browser-register.js 390
+      - name: Offline checkout race and reconciliation
+        env:
+          KHATASTOCK_TEST_DATABASE_URL: postgresql://khatastock:khatastock_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: node scripts/browser-offline-checkout.js
       - uses: actions/upload-artifact@v6
         with:
           name: register-screenshots

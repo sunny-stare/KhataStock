@@ -13,7 +13,7 @@
         <div class="brand-logo">KS</div>
         <div>
           <div class="brand-title">
-            KhataStock <span class="version-pill">v0.6</span>
+            KhataStock <span class="version-pill">v0.7</span>
           </div>
           <div class="brand-sub" id="shop-subtitle">Loading store…</div>
         </div>
@@ -132,6 +132,7 @@
           </div>
 
           <div class="drawer-body">
+            <div id="checkout-draft">
             <div class="form-group">
               <label for="customer-select">Customer Account (Khata Directory)</label>
               <select id="customer-select">
@@ -200,6 +201,9 @@
               </div>
             </div>
 
+            </div>
+
+            <p id="queued-order" hidden><strong>Items</strong> <span id="queued-order-items"></span></p>
             <button id="place" type="button" class="btn btn-primary btn-block">
               Place Order &amp; Commit Stock
             </button>
