@@ -1,7 +1,7 @@
 {
   "name": "khatastock",
-  "version": "0.6.0",
-  "description": "Single-store POS, stock, Khata credit and GST invoicing",
+  "version": "0.7.0",
+  "description": "Retail POS, multi-store inventory, Khata credit and GST invoicing",
   "main": "server.js",
   "engines": {
     "node": ">=22.14.0"

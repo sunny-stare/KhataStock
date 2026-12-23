@@ -48,16 +48,16 @@ async function listen(repository, t, accounts = null) {
     server.closeAllConnections();
   }));
   const base = 'http://127.0.0.1:' + server.address().port;
-  return (path, body, key, cookie) => fetch(base + path, {
+  return (path, body, key, cookie, storeId) => fetch(base + path, {
     signal: AbortSignal.timeout(8000),
+    headers: {
+      ...(body && { 'Content-Type': 'application/json', 'X-KhataStock-Request': '1' }),
+      ...(key && { 'Idempotency-Key': key }),
+      ...(cookie && { Cookie: cookie }),
+      ...(storeId && { 'X-KhataStock-Store': storeId })
+    },
     ...(body && {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-KhataStock-Request': '1',
-        ...(key && { 'Idempotency-Key': key }),
-        ...(cookie && { Cookie: cookie })
-      },
       body: JSON.stringify(body)
     })
   });
@@ -126,7 +126,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
         [row.id, convert(table, row, true)]);
     }
     history.seed(snapshot);
-    assert.deepEqual(await migrate(upgradePool), ['002_history.sql', '003_stock_documents.sql']);
+    assert.deepEqual(await migrate(upgradePool), ['002_history.sql', '003_stock_documents.sql', '004_store_isolation.sql']);
     const upgraded = await createRepository(upgradePool).read();
     assert.deepEqual(history.verify(upgraded), history.verify(snapshot));
     assert.deepEqual(upgraded.journal, snapshot.journal);
@@ -136,7 +136,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
   const repository = createRepository(tillA);
   const { db, issued } = historicalSnapshot();
   await t.test('applies migrations once and reconciles a synthetic historical import', async t => {
-    assert.deepEqual(await migrate(tillA), ['001_initial.sql', '002_history.sql', '003_stock_documents.sql']);
+    assert.deepEqual(await migrate(tillA), ['001_initial.sql', '002_history.sql', '003_stock_documents.sql', '004_store_isolation.sql']);
     assert.deepEqual(await migrate(tillB), []);
     const invalid = structuredClone(db);
     invalid.settlements[0].amount = 50.051;
@@ -169,7 +169,7 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     let requests = [];
     try {
       await gate.query('BEGIN');
-      await gate.query('SELECT singleton FROM khatastock.store WHERE singleton FOR UPDATE');
+      await gate.query("SELECT store_id FROM khatastock.store WHERE store_id = 'default' FOR UPDATE");
       requests = [requestA('/api/orders', body, 'till-a'), requestB('/api/orders', body, 'till-b')];
       // Register handlers immediately so a timeout while blocked remains observable.
       requests.forEach(request => request.catch(() => {}));
@@ -391,5 +391,118 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
       scenario: 'PostgreSQL logical backup restore', reconciled: true, checkoutReplay: 201,
       settlementReplay: 201, counts: backupReport.counts, history: backupReport.history
     }));
+  });
+
+  await t.test('isolates overlapping IDs and commits paired transfers once across two stores', async t => {
+    const defaultSnapshot = await repository.read();
+    const north = repository.forStore('north');
+    const south = repository.forStore('south');
+    const southFixture = structuredClone(fixture);
+    southFixture.products[0].name = 'South rice';
+    southFixture.customers[0].name = 'South retail';
+    await north.importSnapshot(fixture);
+    await south.importSnapshot(southFixture);
+    const northOpening = await north.read();
+    const southOpening = await south.read();
+
+    const credentials = [
+      { id: 'transfer-manager', role: 'manager', storeIds: ['north', 'south'] },
+      { id: 'north-manager', role: 'manager', storeIds: ['north'] },
+      { id: 'north-cashier', role: 'cashier', storeIds: ['north', 'south'] },
+      { id: 'north-accountant', role: 'accountant', storeIds: ['north'] }
+    ].map(staff => ({ staff, key: randomBytes(32).toString('hex') }));
+    const { configuredAccounts } = require('../lib/staff-sessions');
+    const accounts = configuredAccounts(JSON.stringify(credentials.map(({ staff, key }) =>
+      ({ ...staff, keyHash: createHash('sha256').update(key).digest('hex') }))));
+    const first = await listen(repository, t, accounts);
+    const second = await listen(createRepository(tillB), t, accounts);
+    async function signIn(request, index) {
+      const { staff, key } = credentials[index];
+      const response = await request('/api/staff/session', { id: staff.id, key });
+      assert.equal(response.status, 200);
+      return response.headers.get('set-cookie').split(';')[0];
+    }
+    const [managerA, managerB, northManager, cashier, accountant] = await Promise.all([
+      signIn(first, 0), signIn(second, 0), signIn(first, 1), signIn(first, 2), signIn(first, 3)
+    ]);
+    const transferPath = '/api/stock-transfers';
+    const outgoing = { destinationStoreId: 'south', productId: 1, destinationProductId: 1, quantity: 1 };
+    const names = await Promise.all(['north', 'south'].map(async id => {
+      const response = await first('/api/products', null, null, managerA, id);
+      assert.equal(response.status, 200);
+      return (await response.json())[0].name;
+    }));
+    assert.deepEqual(names, ['Demo rice', 'South rice']);
+    assert.equal((await first('/api/products', null, null, northManager, 'south')).status, 403);
+    assert.equal((await first('/orders/1001/invoice', null, null, northManager, 'south')).status, 403);
+    assert.equal((await first('/api/admin/export', null, null, accountant, 'south')).status, 403);
+    assert.deepEqual(await (await first('/api/admin/export', null, null, accountant)).json(), northOpening);
+    assert.equal((await first(transferPath, outgoing, 'forbidden', northManager)).status, 403);
+    assert.equal((await first(transferPath, outgoing, 'forbidden', cashier)).status, 403);
+    assert.equal((await first(transferPath, outgoing, null, managerA)).status, 400);
+    assert.equal((await first(transferPath, { ...outgoing, quantity: 2 }, 'held', managerA)).status, 409);
+    assert.equal((await first(transferPath, { ...outgoing, destinationProductId: 2 }, 'sku', managerA)).status, 409);
+    assert.deepEqual(await north.read(), northOpening);
+    assert.deepEqual(await south.read(), southOpening);
+
+    await tillA.query(`
+      CREATE FUNCTION khatastock.fail_transfer() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.store_id = 'south' THEN
+          RAISE EXCEPTION 'Synthetic destination write failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$;
+      CREATE TRIGGER fail_transfer BEFORE UPDATE ON khatastock.store
+      FOR EACH ROW EXECUTE FUNCTION khatastock.fail_transfer();
+    `);
+    try {
+      assert.equal((await first(transferPath, outgoing, 'move-rice', managerA)).status, 500);
+      assert.deepEqual(await north.read(), northOpening);
+      assert.deepEqual(await south.read(), southOpening);
+    } finally {
+      await tillA.query('DROP TRIGGER fail_transfer ON khatastock.store; DROP FUNCTION khatastock.fail_transfer()');
+    }
+
+    const duplicates = await Promise.all([
+      first(transferPath, outgoing, 'move-rice', managerA), second(transferPath, outgoing, 'move-rice', managerB)
+    ]);
+    assert.deepEqual(duplicates.map(response => response.status), [201, 201]);
+    const [receipt, replay] = await Promise.all(duplicates.map(response => response.json()));
+    assert.deepEqual(receipt, replay);
+    assert.equal((await first(transferPath, { ...outgoing, quantity: 2 }, 'move-rice', managerA)).status, 409);
+    const [northAfter, southAfter] = await Promise.all([north.read(), south.read()]);
+    assert.deepEqual(history.verify(northAfter).stock[0], { id: 1, onHand: 2, held: 2, sellable: 0 });
+    assert.deepEqual(history.verify(southAfter).stock[0], { id: 1, onHand: 4, held: 2, sellable: 2 });
+    assert.deepEqual([northAfter, southAfter].map(db =>
+      db.movements.filter(row => row.kind === 'stock_transfer').map(row => [row.referenceId, row.onHand, row.held])),
+    [[[receipt.id, -1, 0]], [[receipt.id, 1, 0]]]);
+    assert.deepEqual([northAfter, southAfter].map(db => [db.auditLog[0].action, db.auditLog[0].staffId]),
+      [['STOCK_TRANSFER_OUT', 'transfer-manager'], ['STOCK_TRANSFER_IN', 'transfer-manager']]);
+
+    const fromSouth = await first(transferPath, { ...outgoing, destinationStoreId: 'north' }, 'move-rice', managerA, 'south');
+    assert.equal(fromSouth.status, 201);
+    const oil = { ...outgoing, productId: 2, destinationProductId: 2 };
+    const opposite = await Promise.all([
+      first(transferPath, oil, 'move-oil', managerA),
+      second(transferPath, { ...oil, destinationStoreId: 'north' }, 'move-oil', managerB, 'south')
+    ]);
+    assert.deepEqual(opposite.map(response => response.status), [201, 201]);
+    for (const [id, repo] of [['north', north], ['south', south]]) {
+      const verified = history.verify(await repo.read());
+      assert.deepEqual(verified.stock, history.verify(northOpening).stock);
+      const sale = await first('/api/orders', {
+        items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata'
+      }, 'same-checkout-key', managerA, id);
+      assert.equal(sale.status, 201);
+      assert.equal((await sale.json()).id, 1001);
+    }
+    for (const [id, product] of [['north', 'Demo rice'], ['south', 'South rice']]) {
+      const invoice = await first('/orders/1001/invoice', null, null, managerA, id);
+      assert.equal(invoice.status, 200);
+      assert.ok((await invoice.text()).includes(product));
+    }
+    assert.deepEqual(await repository.read(), defaultSnapshot);
   });
 });

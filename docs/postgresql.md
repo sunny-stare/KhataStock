@@ -33,12 +33,11 @@ callback that returns `{ commit, value }`. Accepted changes persist before
 the repository returns the value to the HTTP handler. Business refusals and
 unexpected failures leave persisted state intact.
 
-PostgreSQL readers use a repeatable-read snapshot. Every writer takes the
-same store row lock before reading its inputs, then commits the updated
-stock, Khata, order with pricing snapshot, audit and counters in one
-transaction. This serializes mutations across app instances. It keeps the
-existing domain functions and avoids lock ordering between checkout,
-settlement and cancellation. Loading and comparing the entire store limits
+PostgreSQL readers use a repeatable-read snapshot. Each writer takes its
+store row lock before reading its inputs, then commits updated stock, Khata,
+order with pricing snapshot, audit and counters in one transaction. This
+serializes mutations within a store across app instances. Transfers lock
+both stores in store-ID order. Loading and comparing the entire store limits
 throughput as history grows. [PostgreSQL locking](https://www.postgresql.org/docs/17/explicit-locking.html)
 and [transaction isolation](https://www.postgresql.org/docs/17/transaction-iso.html)
 describe the guarantees used here.
@@ -51,6 +50,37 @@ boundary. PostgreSQL exposes generated columns for stock, held units,
 customer balance, order total and settlement amount. Legacy orders retain
 their recorded totals and their reconstructed or unavailable line-GST
 status under the same rules.
+
+## Store isolation and transfers
+
+Stop application writers before applying migration 004. It places existing
+records in `default` and scopes record IDs, counters, operation keys and
+document uniqueness to the store. Existing staff accounts are assigned to
+`default`. To provision another store, set `KHATASTOCK_STORE_ID` for
+`npm run db:import -- <snapshot.json>` and import into the same database.
+Store IDs are up to 63 characters, start with a lowercase letter or digit,
+and may also contain underscores and hyphens.
+
+Add a `storeIds` array to a staff account to grant access to those stores.
+The first ID is the account's default, including in the browser register.
+Signed-in API clients can select another assigned store with
+`X-KhataStock-Store`. The same scope applies to the invoice URL and exports.
+All stores use the same shop and tax configuration in this version.
+
+A manager assigned to both stores can post to `/api/stock-transfers` with
+the staff request and idempotency headers. Select the source with
+`X-KhataStock-Store` and send a body such as
+`{"destinationStoreId":"south","productId":1,"destinationProductId":15,"quantity":1}`.
+Both catalog records must already exist with matching SKU and unit. A transfer
+deducts sellable units and adds them to the destination immediately, without
+changing held stock. The returned ID links the stock movement and audit
+entry at each store. A committed retry with the same source, key, staff
+account and payload returns the original HTTP 201 receipt. Changing a
+committed request returns HTTP 409.
+
+`db:backup` and `db:verify` use `KHATASTOCK_STORE_ID` as well. Pause all
+writers when taking separate JSON snapshots for a multi-store backup. Restore
+the stores from the same backup set so the two sides of each transfer agree.
 
 ## Checkout and settlement retries
 
@@ -72,6 +102,33 @@ The PostgreSQL transaction commits the response and its key with the business
 records. Keys are retained with the store and included in backups. JSON mode
 uses the same API within its single-process file-write limits. Resetting the
 in-memory demo clears its retry history.
+
+## Offline checkout
+
+Start with the register open and signed in. A till can queue one checkout
+in its current tab when the connection drops. The cart stays locked while
+that order is queued. The register tries the same order on reconnection or
+on a connected reload, and the cashier can select **Sync queued order** to
+retry manually. Each attempt carries the original staff ID, store ID, and
+idempotency key. The server checks the signed-in account and its current
+store access before attempting the write.
+
+Keep the tab open until sync completes. The queue is stored in tab session
+storage. Opening the register from scratch requires a connection, and
+closing the tab can discard its queued order. Stock, pricing, payment mode
+and Khata credit are checked on the server at sync. Wait for the confirmed
+order before issuing an invoice or handing over goods on the strength of
+the queued checkout.
+
+If the last unit has already sold or the server rejects the checkout for
+another business reason, the till shows the rejection. Select **Review
+rejected order** to return its details to the cart. A revised order is a new
+submission. An interrupted response keeps the original queued request and
+key so the same tab can recover a committed receipt.
+
+Run `node scripts/browser-offline-checkout.js` with the same disposable
+PostgreSQL setup as `npm test` to verify two disconnected tills, a missed
+success response, and unchanged stock and Khata totals on replay.
 
 ## History and recovery
 
@@ -111,7 +168,9 @@ cleans up a randomly named database. It imports synthetic historical orders
 with saved, reconstructed and unavailable GST evidence, races separate
 app instances for a single unit and injects a failure after the checkout
 writes. It also checks keyed retries, rebuilds stock and Khata totals, and
-restores a logical backup into a second database. CI runs the same suite
+restores a logical backup into a second database. Two additional synthetic
+stores exercise access, overlapping IDs, duplicate and opposite-direction
+transfers and rollback after a destination write failure. CI runs the same suite
 against a PostgreSQL 17 service.
 
 Before a live cutover, stop JSON writers, back up the source, rehearse

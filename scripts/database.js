@@ -22,7 +22,7 @@ async function main() {
       console.log(JSON.stringify({ applied: await migrate(pool) }));
       return;
     }
-    const repository = createRepository(pool);
+    const repository = createRepository(pool, process.env.KHATASTOCK_STORE_ID || undefined);
     if (command === 'backup' || command === 'verify') {
       const snapshot = await repository.read();
       const report = { ...reconcile(snapshot), history: history.verify(snapshot) };

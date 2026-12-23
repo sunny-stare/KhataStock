@@ -32,7 +32,16 @@ router.get('/orders/:id', readRoute(function (req, res, db) {
   res.json(o);
 }));
 
-router.post('/orders', requireRole('cashier', 'manager'), writeRoute(function (req, db) {
+function requireCheckoutOrigin(req, res, next) {
+  const staffId = req.get('X-KhataStock-Staff');
+  if (staffId !== undefined && (staffId !== req.staff?.id ||
+      req.get('X-KhataStock-Store') !== req.storeId)) {
+    return res.status(403).json({ error: 'Sign in to the staff account and store that queued this order' });
+  }
+  next();
+}
+
+router.post('/orders', requireRole('cashier', 'manager'), requireCheckoutOrigin, writeRoute(function (req, db) {
   var body = req.body || {};
   var cart = inventory.resolveItems(db.products, body.items);
   if (cart.error) return reply(400, { error: cart.error });

@@ -1,15 +1,18 @@
-# KhataStock v0.6
+# KhataStock v0.7
 
 KhataStock is maintained in this standalone repository. Its v0 starts from
 the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
 records its source and license.
 
 When a shop sells on credit, the till, stock count, customer balance and
-invoice all need to agree. KhataStock brings those records together for one
+invoice all need to agree. KhataStock brings those records together for each
 shop. It handles cash sales, recorded UPI payments, Khata credit, stock holds,
 dispatch, cancellations, settlements and printable GST invoices.
 
-[Open the public demo](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [See the verification results](docs/results/README.md)
+v0.7 adds store-scoped PostgreSQL records, stock transfers and a checkout queue
+for signed-in tills that lose their connection. [Store setup and offline checkout](docs/postgresql.md#store-isolation-and-transfers)
+
+[Open the v0.6 public demo](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [See the verification results](docs/results/README.md)
 
 ![KhataStock checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/demo-checkout.png)
 
