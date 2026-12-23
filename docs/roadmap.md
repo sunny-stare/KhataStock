@@ -341,9 +341,16 @@ signed-in account and store in a tab. Staff open the register while connected
 and keep the tab open until sync. Server pricing and stock at sync determine
 the result. The release still needs verification on the final revision.
 
+**v0.7 release candidate verified locally.** A clean export of `5fa15d3`
+passed the locked install, all 36 tests, the disconnected-till rehearsal and
+both keyboard widths on Windows with Node 22.14.0, npm 10.9.2, PostgreSQL
+17.12 and Chrome 159. Both offline checkout screenshots were reviewed. The
+export contained no application database before or after the tests.
+
 **Next independently verifiable task — v0.7 release verification.** Run
 Verification on the release candidate with PostgreSQL 17, including the
-offline checkout browser step, and review its two screenshots before tagging.
+offline checkout browser step. Record the GitHub run and its screenshots
+before tagging.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
