@@ -339,7 +339,7 @@ design and rehearsal before a live rollout.
 The [offline checkout](postgresql.md#offline-checkout) holds one order per
 signed-in account and store in a tab. Staff open the register while connected
 and keep the tab open until sync. Server pricing and stock at sync determine
-the result. The release still needs verification on the final revision.
+the result.
 
 **v0.7 release candidate verified locally.** A clean export of `5fa15d3`
 passed the locked install, all 36 tests, the disconnected-till rehearsal and
@@ -347,10 +347,16 @@ both keyboard widths on Windows with Node 22.14.0, npm 10.9.2, PostgreSQL
 17.12 and Chrome 159. Both offline checkout screenshots were reviewed. The
 export contained no application database before or after the tests.
 
-**Next independently verifiable task — v0.7 release verification.** Run
-Verification on the release candidate with PostgreSQL 17, including the
-offline checkout browser step. Record the GitHub run and its screenshots
-before tagging.
+**v0.7 GitHub verification passed.** [PR #5](https://github.com/sunny-stare/KhataStock/pull/5)
+passed [Verification on PostgreSQL 17](https://github.com/sunny-stare/KhataStock/actions/runs/51358199684),
+including the locked install, offline checkout race, keyboard workflows and
+isolated webhook smoke test. The run uploaded the
+[register screenshots](https://github.com/sunny-stare/KhataStock/actions/runs/51358199684/artifacts/17673587202).
+
+**Next independently verifiable task after tagging v0.7.0 — v0.8 demand forecasting.**
+Use a synthetic, store-scoped sales history to compare the first forecast with
+a simple baseline on held-out periods. Record the error metric and confirm
+that staff can only read results for their assigned stores.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -378,7 +384,7 @@ The labels below are planning targets, not published versions.
 | v0.4 · milestone 3 | Accessible POS and management interface | Complete checkout, dispatch, settlement and reprint with keyboard and mobile layouts in browser CI. |
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
-| v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Store isolation, paired transfers, and disconnected-till replay verified locally. Release-candidate CI remains open. |
+| v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
 | v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Compare forecasts with a simple baseline on held-out periods. Trace answers to authorized records and test access boundaries. |
 | v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
