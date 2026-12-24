@@ -5,6 +5,7 @@ var { readRoute } = require('../lib/repository-route');
 var { requireRole } = require('../lib/staff-access');
 var reports = require('../lib/reports');
 var { getDemandForecast } = require('../lib/demand-forecast');
+var { getReorderSuggestions } = require('../lib/reorder-suggestions');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
@@ -26,6 +27,18 @@ router.get('/reports/gst-reconciliation', readRoute(function (req, res, db) {
 router.get('/reports/demand-forecast', requireRole('cashier', 'manager', 'accountant'), readRoute(function (req, res, db) {
   res.set('Cache-Control', 'no-store');
   res.json({ storeId: req.storeId, ...getDemandForecast(db) });
+}));
+
+router.get('/reports/reorder-suggestions', requireRole('cashier', 'manager', 'accountant'), function (req, res, next) {
+  const raw = req.query.leadTimeDays;
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    return res.status(400).json({ error: 'leadTimeDays must be a nonnegative whole number' });
+  }
+  res.locals.leadTimeDays = Number(raw);
+  next();
+}, readRoute(function (req, res, db) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ storeId: req.storeId, ...getReorderSuggestions(db, res.locals.leadTimeDays) });
 }));
 
 // Cart live preview calculation for the POS drawer

@@ -377,11 +377,21 @@ including orders later cancelled or returned. Its coverage check uses the
 earliest dated order. Accuracy on representative store histories and methods
 for handling stockouts and incomplete imports remain open.
 
-**Next independently verifiable task — reorder suggestions.** Combine the
-forecast with sellable stock and a defined lead time. Test held stock, missing
-history and rounding to whole units using synthetic records. Define the
-ageing measure and the assistant's record references before those features
-ship.
+**v0.8 reorder suggestions checkpoint.** The read-only
+[reorder report](../README.md#reorder-suggestions-api) scales forecast units to
+an explicit supplier lead time in calendar days, deducts sellable stock and
+rounds a positive shortage up to whole units. A request uses one lead time
+across the current store's catalog. The model assumes an even daily demand
+rate and only counts stock sellable now. Supplier-specific lead times and
+incoming stock remain open. The offline locked install and all 39 tests
+passed on Windows with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL
+16.16. Tests cover held stock, fractional demand, zero-day lead time, missing
+forecasts, invalid input and cross-store denial. GitHub Verification is pending.
+
+**Next independently verifiable task after reorder CI — ageing.** Choose the
+records and age buckets, then test cutoff dates with synthetic records and
+verify that a signed-in staff member can only read their assigned stores.
+Define the assistant's record references before that feature ships.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

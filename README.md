@@ -178,3 +178,18 @@ held-out weeks. Each prediction uses only the weeks before its target week.
 The comparison forecasts the previous week's booked quantity. A product
 enters the comparison when it has bookings before the first held-out week.
 Errors are `null` when there are no eligible observations.
+
+### Reorder suggestions API
+
+Call `GET /api/reports/reorder-suggestions?leadTimeDays=7` with the same staff
+session and store selection as the forecast. Supply the supplier's lead time
+as a whole number of calendar days. `0` represents same-day supply. The lead
+time applies to every product in the response.
+
+For each product, the report scales its weekly forecast by lead time divided
+by seven to get `leadTimeDemandUnits`. It subtracts current sellable stock,
+which excludes held units, then rounds the shortfall up to get
+`suggestedOrderUnits`. Zero means current stock covers projected demand.
+Both fields are `null` when the product has no forecast or the projection
+exceeds JavaScript's safe integer range. The report uses an even daily demand
+rate and considers currently sellable units. It makes no purchasing writes.

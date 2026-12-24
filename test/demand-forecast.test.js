@@ -5,11 +5,13 @@ const { once } = require('node:events');
 const { createApp } = require('../server');
 const dates = require('../lib/dates');
 const { getDemandForecast } = require('../lib/demand-forecast');
+const { getReorderSuggestions } = require('../lib/reorder-suggestions');
 const { configuredAccounts } = require('../lib/staff-sessions');
 const { products } = require('../fixtures/demo.json');
 
 const today = '26/02/2025';
 const forecastPath = '/api/reports/demand-forecast';
+const reorderPath = '/api/reports/reorder-suggestions';
 
 function salesHistory(name, quantities) {
   const mondays = ['30/12/2024', '2025-01-06', '2025-01-13', '2025-01-20',
@@ -58,7 +60,45 @@ test('forecasts complete weeks and scores rolling predictions against the previo
   assert.equal(shortHistory.evaluation.baselineMae, null);
 });
 
-test('demand forecasts read only the signed-in staff member’s selected store', async t => {
+test('reorder suggestions deduct sellable stock and round the remaining lead-time demand', t => {
+  t.mock.method(dates, 'today', () => today);
+  const db = salesHistory('North rice', [2, 6, 2, 6, 2, 6, 2, 7]);
+  const before = structuredClone(db);
+  const report = getReorderSuggestions(db, 7);
+  assert.equal(report.leadTimeDays, 7);
+  assert.equal(report.weekStart, '2025-02-24');
+  assert.deepEqual(report.products[0], {
+    productId: 1, sku: 'DEMO-01', name: 'North rice', forecastUnits: 4.25,
+    sellableUnits: 1, leadTimeDemandUnits: 4.25, suggestedOrderUnits: 4
+  });
+  assert.equal(report.products[1].leadTimeDemandUnits, null);
+  assert.equal(report.products[1].suggestedOrderUnits, null);
+  assert.equal(getReorderSuggestions(db, 3).products[0].suggestedOrderUnits, 1);
+  assert.equal(getReorderSuggestions(db, 14).products[0].suggestedOrderUnits, 8);
+  assert.equal(getReorderSuggestions(db, 0).products[0].suggestedOrderUnits, 0);
+  assert.deepEqual(db, before);
+
+  db.products[0].stock = 8;
+  assert.equal(getReorderSuggestions(db, 7).products[0].suggestedOrderUnits, 0);
+  db.products[0].stock = 1;
+  const held = getReorderSuggestions(db, 7).products[0];
+  assert.equal(held.sellableUnits, 0);
+  assert.equal(held.suggestedOrderUnits, 5);
+
+  const flat = salesHistory('North rice', [4, 4, 4, 4, 4, 4, 4, 4]);
+  flat.products[0].stock = 6;
+  assert.equal(getReorderSuggestions(flat, 7).products[0].suggestedOrderUnits, 0);
+  const inactive = salesHistory('North rice', [4, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(getReorderSuggestions(inactive, 7).products[0].suggestedOrderUnits, 0);
+  const high = salesHistory('North rice', Array(8).fill(12));
+  assert.equal(getReorderSuggestions(high, Number.MAX_SAFE_INTEGER).products[0].suggestedOrderUnits, null);
+  db.orders.shift();
+  const shortHistory = getReorderSuggestions(db, 7);
+  assert.equal(shortHistory.enoughHistory, false);
+  assert.ok(shortHistory.products.every(row => row.suggestedOrderUnits === null));
+});
+
+test('forecast and reorder reports read only the signed-in staff member’s selected store', async t => {
   t.mock.method(dates, 'today', () => today);
   const stores = {
     north: salesHistory('North rice', [2, 6, 2, 6, 2, 6, 2, 6]),
@@ -68,8 +108,12 @@ test('demand forecasts read only the signed-in staff member’s selected store',
   const storeReads = [];
   const repository = {
     forStore(id) {
-      storeReads.push(id);
-      return { read: () => stores[id] };
+      return {
+        read() {
+          storeReads.push(id);
+          return stores[id];
+        }
+      };
     }
   };
   const staff = [
@@ -95,12 +139,22 @@ test('demand forecasts read only the signed-in staff member’s selected store',
   }
 
   assert.equal((await fetch(base + forecastPath)).status, 401);
+  assert.equal((await fetch(base + reorderPath + '?leadTimeDays=7')).status, 401);
   const cashier = await signIn(staff[0]);
   const manager = await signIn(staff[1]);
   const forbidden = await fetch(base + forecastPath, {
     headers: { Cookie: cashier, 'X-KhataStock-Store': 'south' }
   });
   assert.equal(forbidden.status, 403);
+  const forbiddenReorder = await fetch(base + reorderPath + '?leadTimeDays=7', {
+    headers: { Cookie: cashier, 'X-KhataStock-Store': 'south' }
+  });
+  assert.equal(forbiddenReorder.status, 403);
+  for (const query of ['', '?leadTimeDays=', '?leadTimeDays=-1', '?leadTimeDays=1.5',
+    '?leadTimeDays=7e1', '?leadTimeDays=7&leadTimeDays=8', '?leadTimeDays[]=7', '?leadTimeDays=9007199254740992']) {
+    const response = await fetch(base + reorderPath + query, { headers: { Cookie: cashier } });
+    assert.equal(response.status, 400, query);
+  }
   assert.deepEqual(storeReads, []);
 
   const north = await fetch(base + forecastPath, { headers: { Cookie: cashier } });
@@ -116,6 +170,19 @@ test('demand forecasts read only the signed-in staff member’s selected store',
     assert.equal(data.evaluation.forecastMae, id === 'north' ? 2 : 0);
     assert.doesNotMatch(JSON.stringify(data), /Synthetic customer|1001/);
   }
-  assert.deepEqual(storeReads, ['north', 'south']);
+  for (const [cookie, id, name, units] of [[cashier, 'north', 'North rice', 3], [manager, 'south', 'South rice', 11]]) {
+    const response = await fetch(base + reorderPath + '?leadTimeDays=7', {
+      headers: { Cookie: cookie, 'X-KhataStock-Store': id }
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const data = await response.json();
+    assert.equal(data.storeId, id);
+    assert.equal(data.products[0].name, name);
+    assert.equal(data.products[0].sellableUnits, 1);
+    assert.equal(data.products[0].suggestedOrderUnits, units);
+    assert.doesNotMatch(JSON.stringify(data), /Synthetic customer|1001/);
+  }
+  assert.deepEqual(storeReads, ['north', 'south', 'north', 'south']);
   assert.deepEqual(stores, before);
 });
