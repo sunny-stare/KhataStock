@@ -391,7 +391,10 @@ passed on Windows with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL
 16.16. Tests cover held stock, fractional demand, zero-day lead time, missing
 forecasts, invalid input and cross-store denial.
 
-**v0.8 Khata ageing checkpoint.** The
+**v0.8 Khata ageing checkpoint verified.** Commit `7d98469` in
+[PR #8](https://github.com/sunny-stare/KhataStock/pull/8) passed
+[GitHub Actions Verification on PostgreSQL 17](https://github.com/sunny-stare/KhataStock/actions/runs/51593188484).
+The
 [Khata ageing report](../README.md#khata-ageing-api) reconciles current ledger
 balances with bill-age buckets of 0–30, 31–60, 61–90 and 91+ calendar days.
 Payments offset the oldest dated charges first. Balances without reliable
@@ -401,10 +404,9 @@ The partial-payment regression caught reversed allocation order and passed
 after the fix. The offline locked install and all 41 tests passed on Windows
 with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL 16.16. The HTTP checks
 cover unauthenticated requests and stores with overlapping customer and bill
-IDs, distinct outstanding balances, and cross-store denial. GitHub
-Verification is pending.
+IDs, distinct outstanding balances, and cross-store denial.
 
-**Next independently verifiable task after ageing CI — read-only assistant.**
+**Next independently verifiable task — read-only assistant.**
 Define the records and references it can return. Test that answers cite
 authorized records and that requests outside the signed-in staff member's
 assigned store are denied.
@@ -440,7 +442,7 @@ The labels below are planning targets, not published versions.
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
-| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Forecast and reorder checkpoints passed local and GitHub verification. Ageing and assistant record tracing remain open. |
+| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Forecast, reorder and Khata ageing checkpoints passed local and GitHub verification. The read-only assistant and its record tracing remain open. |
 | v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
 
