@@ -355,9 +355,10 @@ isolated webhook smoke test. The run uploaded the
 The tagged `v0.7.0` commit `8982ed9` also passed
 [Verification on main](https://github.com/sunny-stare/KhataStock/actions/runs/51358851565).
 
-**v0.8 forecasting started from `8982ed9` (`v0.7.0`).** The forecast
-implementation and the checks below are local. The checkpoint is pending its
-commit, branch push, pull request and passing GitHub Actions Verification.
+**v0.8 demand forecast checkpoint verified.** The forecast started from
+`8982ed9` (`v0.7.0`). Checkpoint commit `3c418a5` was pushed in
+[PR #6](https://github.com/sunny-stare/KhataStock/pull/6) and passed
+[GitHub Actions Verification on PostgreSQL 17](https://github.com/sunny-stare/KhataStock/actions/runs/51580187340).
 
 - [x] **Demand forecast API.** A store-scoped report compares a four-week
   moving average with the previous week's booked units. A synthetic series
@@ -376,12 +377,11 @@ including orders later cancelled or returned. Its coverage check uses the
 earliest dated order. Accuracy on representative store histories and methods
 for handling stockouts and incomplete imports remain open.
 
-**Next independently verifiable task — publish and verify the forecast checkpoint.**
-Commit and push the forecast branch, open a pull request, and record the exact
-commit and successful Verification run. Then combine the forecast with
-sellable stock and a defined lead time. Test held stock, missing history and
-rounding to whole units using synthetic records. Define the ageing measure
-and the assistant's record references before those features ship.
+**Next independently verifiable task — reorder suggestions.** Combine the
+forecast with sellable stock and a defined lead time. Test held stock, missing
+history and rounding to whole units using synthetic records. Define the
+ageing measure and the assistant's record references before those features
+ship.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -414,7 +414,7 @@ The labels below are planning targets, not published versions.
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
-| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Forecast API verified locally on synthetic held-out periods and store access tests. Reorder suggestions, ageing and assistant record tracing remain open. |
+| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Forecast checkpoint passed local and GitHub verification. Reorder suggestions, ageing and assistant record tracing remain open. |
 | v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
 
