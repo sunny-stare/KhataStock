@@ -193,3 +193,23 @@ which excludes held units, then rounds the shortfall up to get
 Both fields are `null` when the product has no forecast or the projection
 exceeds JavaScript's safe integer range. The report uses an even daily demand
 rate and considers currently sellable units. It makes no purchasing writes.
+
+### Khata ageing API
+
+Call `GET /api/reports/khata-ageing` with a staff session and the same store
+selection as the forecast API. The report uses the current shop date in
+India and returns account and store totals in integer paise.
+
+Open receivables are grouped by days since the bill date, inclusive at both
+ends of each bucket. The buckets are **0–30**, **31–60**, **61–90**, and
+**91+** days. A Khata bill counts when booked, including pending dispatch.
+Cancelled and fully returned bills are excluded. Age measures elapsed time
+from billing. The ledger has no invoice due dates or bill-level payment links.
+
+The report applies pooled settlements and opening credit to the oldest
+dated charges first. Positive opening balances and ledger amounts without a
+reliable bill date go into `unaged`, which payments cover after dated charges.
+When visible bills exceed the billed ledger total, the entire outstanding
+balance is unaged. Excess payments appear separately as `creditPaise` for
+that customer. The report reconciles to current Khata balances and does not
+reconstruct historical balances or write payment allocations.

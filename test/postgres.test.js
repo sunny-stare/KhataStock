@@ -436,8 +436,10 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     assert.equal((await first('/api/products', null, null, northManager, 'south')).status, 403);
     const forecastPath = '/api/reports/demand-forecast';
     const reorderPath = '/api/reports/reorder-suggestions?leadTimeDays=7';
+    const ageingPath = '/api/reports/khata-ageing';
     assert.equal((await first(forecastPath, null, null, northManager, 'south')).status, 403);
     assert.equal((await first(reorderPath, null, null, northManager, 'south')).status, 403);
+    assert.equal((await first(ageingPath, null, null, northManager, 'south')).status, 403);
     for (const [id, name] of [['north', 'Demo rice'], ['south', 'South rice']]) {
       const response = await first(forecastPath, null, null, managerA, id);
       assert.equal(response.status, 200);
@@ -521,6 +523,21 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
       assert.equal(invoice.status, 200);
       assert.ok((await invoice.text()).includes(product));
     }
+    const payment = await first('/api/customers/1/settle', { amount: '50.05' }, 'north-ageing-payment', managerA, 'north');
+    assert.equal(payment.status, 201);
+    const beforeAgeing = await Promise.all([north.read(), south.read()]);
+    for (const [id, name, receivablePaise] of [['north', 'Demo Retail', 5495], ['south', 'South retail', 10500]]) {
+      const response = await first(ageingPath, null, null, managerA, id);
+      assert.equal(response.status, 200);
+      const ageing = await response.json();
+      assert.equal(ageing.storeId, id);
+      assert.equal(ageing.totals.receivablePaise, receivablePaise);
+      assert.deepEqual(ageing.accounts[0], {
+        customerId: 1, name, balancePaise: receivablePaise, receivablePaise, creditPaise: 0,
+        bucketsPaise: { '0-30': receivablePaise, '31-60': 0, '61-90': 0, '91+': 0, unaged: 0 }
+      });
+    }
+    assert.deepEqual(await Promise.all([north.read(), south.read()]), beforeAgeing);
     assert.deepEqual(await repository.read(), defaultSnapshot);
   });
 });

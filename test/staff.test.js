@@ -56,8 +56,9 @@ test('individual staff sessions protect data routes and attribute committed acti
   }
   const cart = { items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata', status: 'pending' };
   const writes = ['/api/orders', '/api/orders/1001/dispatch', '/api/orders/1001/cancel', '/api/customers/1/settle'];
+  const ageingPath = '/api/reports/khata-ageing';
   const reads = ['/api/products', '/api/coupons', '/api/orders', '/api/customers', '/api/reports/dashboard',
-    '/api/reports/gst-reconciliation', '/api/admin/export', '/api/orders/1001', '/orders/1001/invoice'];
+    '/api/reports/gst-reconciliation', ageingPath, '/api/admin/export', '/api/orders/1001', '/orders/1001/invoice'];
 
   for (const path of reads) await request(path, 401);
   for (const path of [...writes, '/api/pricing/preview']) await request(path, 401, { body: cart });
@@ -78,6 +79,11 @@ test('individual staff sessions protect data routes and attribute committed acti
   const manager = await signIn('manager');
   const accountant = await signIn('accountant');
   const otherCashier = await signIn('other-cashier');
+  for (const cookie of [cashier, manager, accountant]) {
+    const response = await request(ageingPath, 200, { cookie });
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal((await response.json()).totals.receivablePaise, 0);
+  }
   for (const path of writes) await request(path, 403, { cookie: accountant, body: cart });
   await request('/api/admin/export', 403, { cookie: cashier });
   await request('/api/admin/export', 403, { cookie: manager });

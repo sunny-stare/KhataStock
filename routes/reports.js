@@ -6,6 +6,7 @@ var { requireRole } = require('../lib/staff-access');
 var reports = require('../lib/reports');
 var { getDemandForecast } = require('../lib/demand-forecast');
 var { getReorderSuggestions } = require('../lib/reorder-suggestions');
+var { getKhataAgeing } = require('../lib/khata-ageing');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
@@ -39,6 +40,11 @@ router.get('/reports/reorder-suggestions', requireRole('cashier', 'manager', 'ac
 }, readRoute(function (req, res, db) {
   res.set('Cache-Control', 'no-store');
   res.json({ storeId: req.storeId, ...getReorderSuggestions(db, res.locals.leadTimeDays) });
+}));
+
+router.get('/reports/khata-ageing', requireRole('cashier', 'manager', 'accountant'), readRoute(function (req, res, db) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ storeId: req.storeId, ...getKhataAgeing(db) });
 }));
 
 // Cart live preview calculation for the POS drawer

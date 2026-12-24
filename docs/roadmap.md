@@ -391,10 +391,23 @@ passed on Windows with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL
 16.16. Tests cover held stock, fractional demand, zero-day lead time, missing
 forecasts, invalid input and cross-store denial.
 
-**Next independently verifiable task — ageing.** Choose the
-records and age buckets, then test cutoff dates with synthetic records and
-verify that a signed-in staff member can only read their assigned stores.
-Define the assistant's record references before that feature ships.
+**v0.8 Khata ageing checkpoint.** The
+[Khata ageing report](../README.md#khata-ageing-api) reconciles current ledger
+balances with bill-age buckets of 0–30, 31–60, 61–90 and 91+ calendar days.
+Payments offset the oldest dated charges first. Balances without reliable
+bill dates remain visible as unaged, and customer credits are reported
+separately. Tests cover cutoff days through a year boundary and leap day.
+The partial-payment regression caught reversed allocation order and passed
+after the fix. The offline locked install and all 41 tests passed on Windows
+with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL 16.16. The HTTP checks
+cover unauthenticated requests and stores with overlapping customer and bill
+IDs, distinct outstanding balances, and cross-store denial. GitHub
+Verification is pending.
+
+**Next independently verifiable task after ageing CI — read-only assistant.**
+Define the records and references it can return. Test that answers cite
+authorized records and that requests outside the signed-in staff member's
+assigned store are denied.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
