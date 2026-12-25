@@ -435,13 +435,22 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     assert.deepEqual(names, ['Demo rice', 'South rice']);
     assert.equal((await first('/api/products', null, null, northManager, 'south')).status, 403);
     const forecastPath = '/api/reports/demand-forecast';
+    const reorderPath = '/api/reports/reorder-suggestions?leadTimeDays=7';
     assert.equal((await first(forecastPath, null, null, northManager, 'south')).status, 403);
+    assert.equal((await first(reorderPath, null, null, northManager, 'south')).status, 403);
     for (const [id, name] of [['north', 'Demo rice'], ['south', 'South rice']]) {
       const response = await first(forecastPath, null, null, managerA, id);
       assert.equal(response.status, 200);
       const forecast = await response.json();
       assert.equal(forecast.storeId, id);
       assert.deepEqual(forecast.products[0], { productId: 1, sku: 'DEMO-01', name, forecastUnits: null });
+      const reorder = await first(reorderPath, null, null, managerA, id);
+      assert.equal(reorder.status, 200);
+      const suggestions = await reorder.json();
+      assert.equal(suggestions.storeId, id);
+      assert.deepEqual(suggestions.products[0], {
+        ...forecast.products[0], sellableUnits: 1, leadTimeDemandUnits: null, suggestedOrderUnits: null
+      });
     }
     assert.equal((await first('/orders/1001/invoice', null, null, northManager, 'south')).status, 403);
     assert.equal((await first('/api/admin/export', null, null, accountant, 'south')).status, 403);
