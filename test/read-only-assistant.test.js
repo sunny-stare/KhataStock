@@ -14,6 +14,7 @@ test('assistant answers cite only records in the authorized store and never writ
   north.orders.push({ id: 1001, date: '28/02/2025', total: 105, customerId: 1, paymentMode: 'khata', status: 'pending' });
   south.orders.push({ id: 1001, date: '31/03/2025', total: 210, customerId: 1, paymentMode: 'khata', status: 'completed' });
   south.orders.push({ id: 1002, date: '31/03/2025', total: 50, status: 'completed', returnId: 1 });
+  south.orders.push({ id: 1003, date: '31/03/2025', subtotal: 70, tax: 10 });
   north.customers[0].totalBilled = 105;
   north.customers[0].totalSettled = 50.05;
   south.customers[0].totalBilled = 210;
@@ -82,6 +83,11 @@ test('assistant answers cite only records in the authorized store and never writ
   const returned = await (await request(missing, 200, { cookie: manager, store: 'south' })).json();
   assert.equal(returned.facts.status, 'returned');
   assert.deepEqual(returned.citations, [{ type: 'order', recordId: 1002, path: '/api/orders/1002', storeId: 'south' }]);
+  const legacy = await (await request('/api/assistant?question=bill-status&orderId=1003', 200,
+    { cookie: manager, store: 'south' })).json();
+  assert.equal(legacy.facts.totalPaise, null);
+  assert.match(legacy.answer, /saved total is unavailable/);
+  assert.deepEqual(legacy.citations, [{ type: 'order', recordId: 1003, path: '/api/orders/1003', storeId: 'south' }]);
 
   for (const [store, sellableUnits, totalPaise, status, balancePaise] of [
     ['north', 1, 10500, 'pending', 5495], ['south', 7, 21000, 'completed', 21000]
