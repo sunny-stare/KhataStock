@@ -156,3 +156,25 @@ settlement receipts in Order History or Khata.
 The synthetic demo starts unsigned when the staff account setting is blank.
 The v0.3 pilot bearer tokens and `KHATASTOCK_EXPORT_TOKEN` are available for
 synthetic demo API checks.
+
+### Demand forecast API
+
+Call `GET /api/reports/demand-forecast` with the staff session cookie. Send
+`X-KhataStock-Store` to choose an assigned store. Otherwise the API uses the
+account's first assigned store. Cashiers, managers and accountants can read
+the report.
+
+`weekStart` is the start of the current Monday–Sunday shop week in India.
+Each catalog product's `forecastUnits` is its average across the four prior
+complete weeks. The measure is gross units booked at checkout, including
+orders later cancelled or returned. Weeks without bookings count as zero.
+Forecasts require eight complete weeks of apparent store history, estimated
+from the earliest dated order. Products with no bookings in that window
+return `null`. Stockouts and gaps in imported records can make booked volume
+understate demand.
+
+`evaluation` reports mean absolute error in units per product-week over four
+held-out weeks. Each prediction uses only the weeks before its target week.
+The comparison forecasts the previous week's booked quantity. A product
+enters the comparison when it has bookings before the first held-out week.
+Errors are `null` when there are no eligible observations.

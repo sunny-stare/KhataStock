@@ -434,6 +434,15 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     }));
     assert.deepEqual(names, ['Demo rice', 'South rice']);
     assert.equal((await first('/api/products', null, null, northManager, 'south')).status, 403);
+    const forecastPath = '/api/reports/demand-forecast';
+    assert.equal((await first(forecastPath, null, null, northManager, 'south')).status, 403);
+    for (const [id, name] of [['north', 'Demo rice'], ['south', 'South rice']]) {
+      const response = await first(forecastPath, null, null, managerA, id);
+      assert.equal(response.status, 200);
+      const forecast = await response.json();
+      assert.equal(forecast.storeId, id);
+      assert.deepEqual(forecast.products[0], { productId: 1, sku: 'DEMO-01', name, forecastUnits: null });
+    }
     assert.equal((await first('/orders/1001/invoice', null, null, northManager, 'south')).status, 403);
     assert.equal((await first('/api/admin/export', null, null, accountant, 'south')).status, 403);
     assert.deepEqual(await (await first('/api/admin/export', null, null, accountant)).json(), northOpening);
