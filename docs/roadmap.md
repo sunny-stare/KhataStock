@@ -406,10 +406,19 @@ with Node 22.14.0, npm 10.9.2 and disposable PostgreSQL 16.16. The HTTP checks
 cover unauthenticated requests and stores with overlapping customer and bill
 IDs, distinct outstanding balances, and cross-store denial.
 
-**Next independently verifiable task — read-only assistant.**
-Define the records and references it can return. Test that answers cite
-authorized records and that requests outside the signed-in staff member's
-assigned store are denied.
+**v0.8 read-only assistant checkpoint.** The
+[assistant API](../README.md#read-only-assistant-api) answers fixed questions
+about product stock, recorded bill status and current Khata ageing. Each
+answer links to records from a single authorized store with a record ID and
+store scope. The feature uses deterministic templates. The offline locked
+install and all 42 tests passed on Windows with Node 22.14.0, npm 10.9.2 and
+disposable PostgreSQL 16.16. Tests follow citations to their source, check
+overlapping record IDs and reject unauthenticated, cross-store, invalid and
+write requests. GitHub Verification is pending.
+
+**Next independently verifiable task after assistant CI — v0.8 release.**
+Integrate the checkpoint PRs in dependency order, verify the combined
+release commit on `main`, and publish the `v0.8.0` tag after the exit checks.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

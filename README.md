@@ -213,3 +213,26 @@ When visible bills exceed the billed ledger total, the entire outstanding
 balance is unaged. Excess payments appear separately as `creditPaise` for
 that customer. The report reconciles to current Khata balances and does not
 reconstruct historical balances or write payment allocations.
+
+### Read-only assistant API
+
+Call `GET /api/assistant` with a staff session and select an assigned store
+using `X-KhataStock-Store`. The report accepts one `question` and one positive
+record ID. Cashiers, managers and accountants can ask these questions.
+
+| `question` | Required ID | Answer |
+|---|---|---|
+| `sellable-stock` | `productId` | On-hand, held and sellable units for the product |
+| `bill-status` | `orderId` | Recorded order status, saved total in paise and bill date |
+| `khata-ageing` | `customerId` | Current Khata balance, receivable, credit and ageing buckets in paise |
+
+For example, `GET /api/assistant?question=sellable-stock&productId=1` returns
+an `answer`, structured `facts` and `citations`. Each citation gives its
+`type`, `recordId`, `path` and `storeId`. To verify one, read its path using
+the same session and send the citation's `storeId` in `X-KhataStock-Store`.
+For a list or report, match the stated record ID. Product and customer IDs
+can overlap across stores.
+
+Answers use fixed templates and one snapshot of the selected store. An
+unsupported question or parameter returns `400`, a missing record in the
+selected store returns `404`, and an unassigned store returns `403`.
