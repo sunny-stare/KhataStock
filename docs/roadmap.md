@@ -429,8 +429,19 @@ Khata ageing [#8](https://github.com/sunny-stare/KhataStock/pull/8) and the
 read-only assistant [#9](https://github.com/sunny-stare/KhataStock/pull/9).
 The combined tree at `04cd7ca` matches the verified assistant PR head.
 
-**Next independently verifiable task — v0.8 release.** Verify the versioned
-release commit on `main`, then tag and publish `v0.8.0`.
+**v0.8.0 released.** The [published v0.8.0 tag](https://github.com/sunny-stare/KhataStock/releases/tag/v0.8.0)
+points to release commit `c382cbd9d5a59cb4444bc95f9ea60cb9dcf6b0b9`.
+[GitHub Verification on `main`](https://github.com/sunny-stare/KhataStock/actions/runs/51825130576)
+passed with PostgreSQL 17 before the tag and release were published. The run
+covered the locked install, test suite, desktop and mobile keyboard flows,
+offline checkout race and isolated webhook smoke test. The exact release
+commit also passed all 42 local tests with Node 22.14.0, npm 10.9.2 and a
+disposable PostgreSQL 16.16 database. No application database was created.
+
+**Next independently verifiable task — v0.9 release candidate.** Define
+load and recovery targets before the independent review, then collect
+reproducible security, load and recovery evidence against those targets.
+Forecast accuracy on representative store histories remains open.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -463,7 +474,7 @@ The labels below are planning targets, not published versions.
 | v0.5 · milestone 3 | Verified payments, refunds, purchasing and tax documents | Verify sandbox callbacks, duplicates, returns with and without restocking, and supplier receipts. Validate applicable GST requirements before claiming support. |
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
-| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | All four checkpoints passed local and GitHub verification. Integration on `main` and release verification remain open. |
+| v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Released as `v0.8.0` after all four checkpoints and the combined release commit passed Verification. |
 | v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
 
