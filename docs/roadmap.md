@@ -422,9 +422,15 @@ overlapping record IDs and reject unauthenticated, cross-store, invalid and
 write requests. Forecast and reorder questions remain available through
 their dedicated reports.
 
-**Next independently verifiable task — v0.8 release.**
-Integrate the checkpoint PRs in dependency order, verify the combined
-release commit on `main`, and publish the `v0.8.0` tag after the exit checks.
+**v0.8 integration complete on `main`.** The checkpoint PRs merged in
+dependency order, from forecast [#6](https://github.com/sunny-stare/KhataStock/pull/6)
+through reorder [#7](https://github.com/sunny-stare/KhataStock/pull/7),
+Khata ageing [#8](https://github.com/sunny-stare/KhataStock/pull/8) and the
+read-only assistant [#9](https://github.com/sunny-stare/KhataStock/pull/9).
+The combined tree at `04cd7ca` matches the verified assistant PR head.
+
+**Next independently verifiable task — v0.8 release.** Verify the versioned
+release commit on `main`, then tag and publish `v0.8.0`.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

@@ -1,4 +1,4 @@
-# KhataStock v0.7
+# KhataStock v0.8
 
 KhataStock is maintained in this standalone repository. Its v0 starts from
 the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
@@ -9,7 +9,12 @@ invoice all need to agree. KhataStock brings those records together for each
 shop. It handles cash sales, recorded UPI payments, Khata credit, stock holds,
 dispatch, cancellations, settlements and printable GST invoices.
 
-v0.7 adds store-scoped PostgreSQL records, stock transfers and a checkout queue
+Staff can use four store-scoped APIs in v0.8. [Demand forecasts](#demand-forecast-api)
+and [reorder suggestions](#reorder-suggestions-api) help with stock planning.
+[Khata ageing](#khata-ageing-api) shows current receivables, and the
+[read-only assistant](#read-only-assistant-api) cites the records behind its answers.
+
+v0.7 added store-scoped PostgreSQL records, stock transfers and a checkout queue
 for signed-in tills that lose their connection. [Store setup and offline checkout](docs/postgresql.md#store-isolation-and-transfers)
 
 [Open the v0.6 public demo](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [See the verification results](docs/results/README.md)
