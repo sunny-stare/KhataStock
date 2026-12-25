@@ -437,9 +437,11 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     const forecastPath = '/api/reports/demand-forecast';
     const reorderPath = '/api/reports/reorder-suggestions?leadTimeDays=7';
     const ageingPath = '/api/reports/khata-ageing';
+    const assistantPath = '/api/assistant?question=khata-ageing&customerId=1';
     assert.equal((await first(forecastPath, null, null, northManager, 'south')).status, 403);
     assert.equal((await first(reorderPath, null, null, northManager, 'south')).status, 403);
     assert.equal((await first(ageingPath, null, null, northManager, 'south')).status, 403);
+    assert.equal((await first(assistantPath, null, null, northManager, 'south')).status, 403);
     for (const [id, name] of [['north', 'Demo rice'], ['south', 'South rice']]) {
       const response = await first(forecastPath, null, null, managerA, id);
       assert.equal(response.status, 200);
@@ -536,6 +538,15 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
         customerId: 1, name, balancePaise: receivablePaise, receivablePaise, creditPaise: 0,
         bucketsPaise: { '0-30': receivablePaise, '31-60': 0, '61-90': 0, '91+': 0, unaged: 0 }
       });
+      const assistant = await first(assistantPath, null, null, managerA, id);
+      assert.equal(assistant.status, 200);
+      const answer = await assistant.json();
+      assert.equal(answer.storeId, id);
+      assert.equal(answer.facts.receivablePaise, receivablePaise);
+      assert.deepEqual(answer.citations, [
+        { type: 'customer', recordId: 1, path: '/api/customers', storeId: id },
+        { type: 'khata-ageing-row', recordId: 1, path: ageingPath, storeId: id }
+      ]);
     }
     assert.deepEqual(await Promise.all([north.read(), south.read()]), beforeAgeing);
     assert.deepEqual(await repository.read(), defaultSnapshot);

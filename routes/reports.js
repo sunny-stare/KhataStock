@@ -7,6 +7,7 @@ var reports = require('../lib/reports');
 var { getDemandForecast } = require('../lib/demand-forecast');
 var { getReorderSuggestions } = require('../lib/reorder-suggestions');
 var { getKhataAgeing } = require('../lib/khata-ageing');
+var { assistantQuestions } = require('../lib/read-only-assistant');
 var inventory = require('../lib/inventory');
 var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
@@ -45,6 +46,29 @@ router.get('/reports/reorder-suggestions', requireRole('cashier', 'manager', 'ac
 router.get('/reports/khata-ageing', requireRole('cashier', 'manager', 'accountant'), readRoute(function (req, res, db) {
   res.set('Cache-Control', 'no-store');
   res.json({ storeId: req.storeId, ...getKhataAgeing(db) });
+}));
+
+router.get('/assistant', requireRole('cashier', 'manager', 'accountant'), function (req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  const question = assistantQuestions.get(req.query.question);
+  if (!question) return res.status(400).json({ error: 'Unsupported assistant question' });
+  const rawId = req.query[question.idParameter];
+  if (Object.keys(req.query).length !== 2 || typeof rawId !== 'string' ||
+      !/^\d+$/.test(rawId) || !Number.isSafeInteger(Number(rawId)) || Number(rawId) < 1) {
+    return res.status(400).json({ error: `Supply only question and a positive whole ${question.idParameter}` });
+  }
+  res.locals.assistantRequest = { question, id: Number(rawId) };
+  next();
+}, readRoute(function (req, res, db) {
+  const { question, id } = res.locals.assistantRequest;
+  const result = question.answer(db, id);
+  if (!result) return res.status(404).json({ error: 'Record not found in the selected store' });
+  res.json({
+    storeId: req.storeId,
+    question: req.query.question,
+    ...result,
+    citations: result.citations.map(citation => ({ ...citation, storeId: req.storeId }))
+  });
 }));
 
 // Cart live preview calculation for the POS drawer
