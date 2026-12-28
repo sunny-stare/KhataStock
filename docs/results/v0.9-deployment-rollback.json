@@ -1,0 +1,89 @@
+{
+  "region": "ap-south-1",
+  "targetMs": 300000,
+  "transport": "IAM-authenticated AWS Lambda invocation through staging alias",
+  "node": "v22.14.0",
+  "os": "win32 10.0.26300",
+  "runtime": "nodejs22.x",
+  "runnerSha256": "956d618e1f70a9e470a1b5ed65d5fe5a574e3eb87a38b882f1d7db3ad87af185",
+  "templateSha256": "2f66ab3a0955136d9d03887a16a9f6f3485369433e538db69b8473b3ea0de0d6",
+  "previous": {
+    "revision": "c382cbd9d5a59cb4444bc95f9ea60cb9dcf6b0b9",
+    "version": "1",
+    "lambdaCodeSha256": "S7ydvl5Td4TmMEu/9QhB7968um+6vVDslI9aHgU0zPM="
+  },
+  "candidate": {
+    "revision": "d25cfb4cb990318b5654e7fc210017540f1f0f0f",
+    "version": "2",
+    "lambdaCodeSha256": "MfWbUuP/4/2Nk9c6U0+z3A6FauWthTSoBz3jW6wAoxI="
+  },
+  "before": {
+    "itemVersion": 3,
+    "orders": 1,
+    "ordersCompleted": 1,
+    "settlements": 1,
+    "stock": {
+      "id": 1,
+      "onHand": 2,
+      "held": 2,
+      "sellable": 0
+    },
+    "balancePaise": 5495,
+    "operationKeys": {
+      "checkout": "v09-rollback-checkout",
+      "settlement": "v09-rollback-settlement"
+    },
+    "stateSha256": "be06184960bd2f75512b18819d4d250d097314efcf064d11afb2595e6cc7758e",
+    "lastAcknowledgedWrite": "2026-12-27T05:43:25.129Z",
+    "invoiceSha256": "5ebe472e0ecc31a3c0bc3d5d107ad0efa8b0cdea905b515a4fa0c4bc0296631b",
+    "checkoutReceiptSha256": "bd7e56ebf3fe3b8600dd0daaa2d6d5634d68cb02127ea7e15d44c530be34596f",
+    "settlementReceiptSha256": "bb032d9401c2f3f1bed8b858bd0475592435c1b5e0b39c82b8129f838fb04fd8"
+  },
+  "faultDeployment": "2026-12-27T05:43:25.642Z",
+  "faultDetected": "2026-12-27T05:43:26.297Z",
+  "failedHealth": {
+    "version": "2",
+    "revision": "d25cfb4cb990318b5654e7fc210017540f1f0f0f",
+    "status": 503
+  },
+  "rollbackStarted": "2026-12-27T05:43:26.297Z",
+  "serviceReady": "2026-12-27T05:43:26.431Z",
+  "healthRecoveryMs": 134,
+  "serving": {
+    "version": "1",
+    "revision": "c382cbd9d5a59cb4444bc95f9ea60cb9dcf6b0b9",
+    "status": 200,
+    "aliasVersion": "1",
+    "lambdaCodeSha256": "S7ydvl5Td4TmMEu/9QhB7968um+6vVDslI9aHgU0zPM="
+  },
+  "reconciliation": {
+    "checkoutReplay": {
+      "key": "v09-rollback-checkout",
+      "status": 201,
+      "receiptSha256": "bd7e56ebf3fe3b8600dd0daaa2d6d5634d68cb02127ea7e15d44c530be34596f"
+    },
+    "settlementReplay": {
+      "key": "v09-rollback-settlement",
+      "status": 201,
+      "receiptSha256": "bb032d9401c2f3f1bed8b858bd0475592435c1b5e0b39c82b8129f838fb04fd8"
+    },
+    "stateUnchanged": true,
+    "invoiceSha256": "5ebe472e0ecc31a3c0bc3d5d107ad0efa8b0cdea905b515a4fa0c4bc0296631b",
+    "orderStatus": "completed",
+    "stock": [
+      2,
+      2,
+      0
+    ],
+    "balancePaise": 5495
+  },
+  "reconciled": "2026-12-27T05:43:28.901Z",
+  "totalRecoveryMs": 2603,
+  "gatePassed": true,
+  "cleanup": {
+    "passed": true,
+    "functionDeleted": true,
+    "stackDeleted": true
+  },
+  "passed": true
+}
