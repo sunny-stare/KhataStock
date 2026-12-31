@@ -67,6 +67,14 @@ Signed-in API clients can select another assigned store with
 `X-KhataStock-Store`. The same scope applies to the invoice URL and exports.
 All stores use the same shop and tax configuration in this version.
 
+The browser register binds requests and printable document links to the
+staff ID and store shown in the tab. A signed-in browser business write
+must include `X-KhataStock-Staff` and `X-KhataStock-Store`. The current
+session and store assignment still determine access. A stale tab is
+denied if the browser session switches accounts. Reload the tab under
+the intended account before continuing. Direct API requests can select
+an assigned store without sending the browser staff context.
+
 A manager assigned to both stores can post to `/api/stock-transfers` with
 the staff request and idempotency headers. Select the source with
 `X-KhataStock-Store` and send a body such as
@@ -97,6 +105,9 @@ irrelevant. Keys are scoped to the operation type across the store.
   available for retry. Clients may omit the header for legacy submissions.
 - The browser saves an unconfirmed submission in the current tab's session.
   If the form differs, it asks before retrying the original details.
+  Signed-in retries are scoped to the staff account and store. If an
+  earlier retry has no stored store ID, verify its result in the original
+  store before clearing it and submitting a new operation.
 
 The PostgreSQL transaction commits the response and its key with the business
 records. Keys are retained with the store and included in backups. JSON mode

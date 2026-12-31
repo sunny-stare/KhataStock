@@ -39,14 +39,15 @@ test('individual staff sessions protect data routes and attribute committed acti
   const base = 'http://127.0.0.1:' + server.address().port;
   const session = '/api/staff/session';
 
-  async function request(path, status, { cookie, body, key, requestHeader = true } = {}) {
+  async function request(path, status, { cookie, body, key, requestHeader = true, register = {} } = {}) {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
         ...(cookie && { Cookie: cookie }),
         ...(key && { 'Idempotency-Key': key }),
         ...(requestHeader && { 'X-KhataStock-Request': '1' }),
-        ...(body !== undefined && { 'Content-Type': 'application/json' })
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...register
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(5000)
@@ -88,6 +89,12 @@ test('individual staff sessions protect data routes and attribute committed acti
   await request('/api/admin/export', 403, { cookie: cashier });
   await request('/api/admin/export', 403, { cookie: manager });
   await request('/api/orders', 403, { cookie: cashier, body: cart, requestHeader: false });
+  const staleRegister = { 'Sec-Fetch-Site': 'same-origin', 'X-KhataStock-Staff': 'cashier', 'X-KhataStock-Store': 'default' };
+  for (const path of [...writes, '/api/orders/1001/return', '/api/supplier-receipts', '/api/stock-transfers']) {
+    await request(path, 403, { cookie: manager, body: {}, register: staleRegister });
+    await request(path, 403, { cookie: manager, body: {}, register: { 'Sec-Fetch-Site': 'same-origin' } });
+  }
+  await request('/api/customers', 403, { cookie: manager, register: staleRegister });
   assert.deepEqual(db, fixture);
 
   const sale = await (await request('/api/orders', 201, { cookie: cashier, body: cart, key: 'sale' })).json();
@@ -99,6 +106,10 @@ test('individual staff sessions protect data routes and attribute committed acti
   await request(orderPath + '/cancel', 403, { cookie: cashier, body: {} });
   await request(orderPath + '/cancel', 200, { cookie: manager, body: {} });
   const invoice = await request('/orders/' + sale.id + '/invoice', 200, { cookie: accountant });
+  const boundInvoice = '/orders/' + sale.id + '/invoice?registerStaff=accountant&registerStore=default';
+  await request(boundInvoice, 200, { cookie: accountant });
+  await request(boundInvoice, 403, { cookie: manager });
+  await request('/orders/' + sale.id + '/invoice?registerStaff=accountant', 403, { cookie: accountant });
   assert.match(invoice.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(invoice.headers.get('cache-control'), 'no-store');
   const snapshot = await (await request('/api/admin/export', 200, { cookie: accountant })).json();

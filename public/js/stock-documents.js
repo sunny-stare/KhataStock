@@ -35,7 +35,7 @@ document.getElementById('orders').addEventListener('click', function (event) {
         ' · Line GST evidence ' + draft.lineGstProvenance;
       if (record.specimenUrl) {
         const link = document.createElement('a');
-        link.href = '/api/sale-returns/' + Number(record.id) + '/specimen';
+        link.href = registerDocumentUrl('/api/sale-returns/' + Number(record.id) + '/specimen');
         link.target = '_blank';
         link.rel = 'noopener';
         link.textContent = 'Open printable credit note specimen';

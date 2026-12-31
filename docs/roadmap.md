@@ -515,13 +515,23 @@ renders the packaged build version, and the browser workflow checks it
 at both desktop and mobile widths. Verification evidence is recorded in
 [PR #10](https://github.com/sunny-stare/KhataStock/pull/10).
 
-**Next independently verifiable task — independent v0.9 review.** Assign
-a reviewer independent of the implementation to assess the final
-candidate commit and record findings against the
-[review criteria](v0.9-review.md#independent-review-and-evidence). Resolve
-and retest release blockers and confirm full Verification passed on the
-reviewed SHA. Forecast accuracy on representative store histories remains
-open.
+**v0.9.0 release preparation.** The package and its lockfile identify the
+final build as `0.9.0`. The earlier rehearsal reports retain their
+original revisions. [PR #10](https://github.com/sunny-stare/KhataStock/pull/10)
+records the independent review and evidence for the frozen release
+candidate. The release assets carry the fresh raw reports so the
+reviewed candidate tree stays reproducible.
+
+The independent review found that a shared browser session could change
+accounts while an older register tab still showed another store. Browser
+writes, saved retries and printable document links now carry the tab's
+staff and store context. The two-tab browser check confirms stale
+settlement and invoice requests are refused with both stores unchanged.
+
+**Release gate.** Record independent sign-off on the candidate in
+PR #10, then verify the merged tree on `main` before tagging and
+publishing `v0.9.0`. [Review criteria](v0.9-review.md#independent-review-and-evidence)
+Forecast accuracy on representative store histories remains open.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

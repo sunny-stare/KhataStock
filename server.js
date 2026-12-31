@@ -31,9 +31,24 @@ var reportRoutes = require('./routes/reports');
 var { sandboxSettings, mountSandboxWebhook } = require('./routes/razorpay-sandbox');
 
 function createApp(repository = store, staffRole = configuredStaffRole(), accounts = configuredAccounts(process.env.KHATASTOCK_STAFF_ACCOUNTS)) {
+  function requireRegisterContext(req, res, next) {
+    const staffId = req.get('X-KhataStock-Staff') ?? req.query.registerStaff;
+    const storeId = req.get('X-KhataStock-Store') ?? req.query.registerStore;
+    const browserWrite = req.staff && req.get('Sec-Fetch-Site') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    const bound = browserWrite || staffId !== undefined || req.query.registerStore !== undefined;
+    if (bound && (!req.staff || staffId !== req.staff.id || typeof storeId !== 'string' || !storeId)) {
+      return res.status(403).json({
+        code: 'REGISTER_CONTEXT_MISMATCH',
+        error: 'Reload the register and sign in to the intended staff account and store.'
+      });
+    }
+    req.registerStore = storeId;
+    next();
+  }
+
   function selectStore(req, res, next) {
     const allowed = staffStores(req.staff);
-    const id = req.get('X-KhataStock-Store') ?? allowed[0];
+    const id = req.registerStore ?? allowed[0];
     if (!allowed.includes(id) || (!repository.forStore && id !== defaultStoreId)) {
       return res.status(403).json({ error: 'Store access forbidden' });
     }
@@ -63,7 +78,7 @@ function createApp(repository = store, staffRole = configuredStaffRole(), accoun
   app.use(express.static(publicDir));
 
   var requireStaff = mountStaffSessions(app, accounts);
-  app.use('/api', requireStaff, selectStore);
+  app.use('/api', requireStaff, requireRegisterContext, selectStore);
   app.use('/api', productRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', customerRoutes);
@@ -71,7 +86,7 @@ function createApp(repository = store, staffRole = configuredStaffRole(), accoun
   app.use('/api', stockDocumentRoutes);
   app.use('/api', stockTransferRoutes);
 
-  app.get('/orders/:id/invoice', requireStaff, selectStore, readRoute(function (req, res, db) {
+  app.get('/orders/:id/invoice', requireStaff, requireRegisterContext, selectStore, readRoute(function (req, res, db) {
     var order = orders.get(db, req.params.id);
     if (!order) return res.status(404).send('Order not found');
     res.send(invoice.render(order));
