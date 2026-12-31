@@ -507,6 +507,14 @@ The application lockfile's npm audit reported zero advisories.
 runs the full GitHub workflow on the exact candidate SHA on push.
 The candidate pull request records the run and review status.
 
+**v0.9 candidate browser walkthrough.** The synthetic register completed
+checkout, dispatch, a ₹50.05 settlement and an identical ₹105 invoice
+reprint. Stock fell to zero sellable units and the Khata balance was
+₹54.95. The walkthrough found a stale header badge. The register now
+renders the packaged build version, and the browser workflow checks it
+at both desktop and mobile widths. Verification evidence is recorded in
+[PR #10](https://github.com/sunny-stare/KhataStock/pull/10).
+
 **Next independently verifiable task — independent v0.9 review.** Assign
 a reviewer independent of the implementation to assess the final
 candidate commit and record findings against the

@@ -1,10 +1,17 @@
 var express = require('express');
 var bodyParser = require('body-parser');
+var fs = require('fs');
 var path = require('path');
 var envPath = path.join(__dirname, '.env');
-if (require.main === module && require('fs').existsSync(envPath)) {
+if (require.main === module && fs.existsSync(envPath)) {
   process.loadEnvFile(envPath);
 }
+
+var publicDir = path.join(__dirname, 'public');
+var buildVersion = require('./package.json').version;
+var versionEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+var registerHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')
+  .replace('<!-- build-version -->', () => 'v' + buildVersion.replace(/[&<>]/g, character => versionEntities[character]));
 
 var config = require('./config');
 var store = require('./lib/store');
@@ -50,7 +57,10 @@ function createApp(repository = store, staffRole = configuredStaffRole(), accoun
     if (sandbox) mountSandboxWebhook(app, sandbox);
   }
   app.use(bodyParser.json());
-  app.use(express.static(path.join(__dirname, 'public')));
+  app.get(['/', '/index.html'], function (req, res) {
+    res.set('Cache-Control', 'no-cache').type('html').send(registerHtml);
+  });
+  app.use(express.static(publicDir));
 
   var requireStaff = mountStaffSessions(app, accounts);
   app.use('/api', requireStaff, selectStore);
