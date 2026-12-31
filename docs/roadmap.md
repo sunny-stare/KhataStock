@@ -438,9 +438,99 @@ offline checkout race and isolated webhook smoke test. The exact release
 commit also passed all 42 local tests with Node 22.14.0, npm 10.9.2 and a
 disposable PostgreSQL 16.16 database. No application database was created.
 
-**Next independently verifiable task — v0.9 release candidate.** Define
-load and recovery targets before the independent review, then collect
-reproducible security, load and recovery evidence against those targets.
+**v0.9 release candidate started.** The [review plan](v0.9-review.md)
+records the proposed workload, latency and reliability thresholds,
+recovery time and reconciliation targets, and independent review criteria.
+The kickoff is based on handoff revision `d25cfb4`. On Windows with
+Node 22.14.0 and npm 10.9.2, the locked install succeeded from the npm
+cache and 34 tests passed. The PostgreSQL suite was skipped because no
+disposable database URL was configured. No application database was
+created.
+
+**v0.9 load rehearsal passed, 26 December 2026.** The
+[load evidence](results/v0.9-load/README.md) records the seed, runner,
+raw samples and reconciliation against application revision `d25cfb4`.
+Three fresh PostgreSQL 17.12 databases each completed 2,700 requests at
+15 requests per second with zero unexpected errors. Read p95 ranged from
+47.41 to 52.71 ms and write p95 from 139.02 to 141.55 ms. Each run
+reconciled all 100 SKUs and 100 Khata accounts in the active store,
+confirmed the separate store was unchanged, and passed the reference
+last-unit race, keyed replays and invoice reprint. All 42 tests passed
+with PostgreSQL enabled. The disposable databases were dropped.
+
+**v0.9 register recovery passed, 26 December 2026.** The
+[rehearsal report](results/v0.9-register-recovery.md) records two fresh
+PostgreSQL 17.12 restores in 2.354 and 2.430 seconds at application
+revision `d25cfb4`, against the 15-minute target. Both restores matched
+the two fenced source stores, including the paired three-unit transfer,
+physical and held stock, rebuilt Khata balances, and invoice bytes
+after a GST rule change. Checkout, settlement and transfer retries
+returned their original receipts without changing either store. All 42
+tests passed with PostgreSQL enabled and the disposable databases were
+dropped. Recovery for unplanned loss still needs a backup interval and
+replication or replay coverage.
+
+**v0.9 Test Mode payment recovery passed, 26 December 2026.** The
+[rehearsal report](results/v0.9-payment-recovery.md) records two native
+DynamoDB restores in Mumbai in 3 minutes 23.048 seconds and 1 minute
+51.962 seconds, against the 15-minute target. Both recovered the same
+version-2 item from the fenced backup, with one ₹105 capture and one
+₹105 refund. The locally invoked Lambda entry point used its DynamoDB
+adapter and returned HTTP 200 with `duplicate` for both signed synthetic
+deliveries on each restored table. Strongly consistent reads matched
+before and after replay. The three disposable tables and backup were
+deleted, and all 42 regression tests passed. The drill used the receiver
+entry point locally and the backup service in AWS.
+
+**v0.9 deployment rollback passed, 27 December 2026.** The
+[rollback report](results/v0.9-deployment-rollback.md) records the private
+AWS Lambda staging alias returning HTTP 503 on version 2 at `d25cfb4`
+and serving HTTP 200 on the previous published version at `c382cbd`
+134 ms later. The full drill passed in 2.603 seconds against the
+five-minute target. The original checkout and settlement keys returned
+byte-identical HTTP 201 receipts, and strongly consistent reads showed
+the entire session item stayed unchanged. The acknowledged sale,
+dispatch and settlement survived, and the invoice reprinted identically.
+The disposable infrastructure was deleted. All 42 regression tests
+passed with PostgreSQL enabled.
+
+**v0.9 independent review prepared, 28 December 2026.** The
+[reviewer handoff](v0.9-review-handoff.md) identifies the tested revision,
+all six rehearsal reports and the review scope. A clean archive of
+`d25cfb4` passed the locked install, all 42 PostgreSQL-enabled tests,
+desktop and mobile keyboard workflows and the offline till race. A
+controlled-clock check confirmed staff session expiry at eight hours.
+The application lockfile's npm audit reported zero advisories.
+
+**v0.9.0-rc.1 prepared for Verification.** The
+[candidate branch](https://github.com/sunny-stare/KhataStock/tree/release/v0.9-candidate)
+runs the full GitHub workflow on the exact candidate SHA on push.
+The candidate pull request records the run and review status.
+
+**v0.9 candidate browser walkthrough.** The synthetic register completed
+checkout, dispatch, a ₹50.05 settlement and an identical ₹105 invoice
+reprint. Stock fell to zero sellable units and the Khata balance was
+₹54.95. The walkthrough found a stale header badge. The register now
+renders the packaged build version, and the browser workflow checks it
+at both desktop and mobile widths. Verification evidence is recorded in
+[PR #10](https://github.com/sunny-stare/KhataStock/pull/10).
+
+**v0.9.0 release preparation.** The package and its lockfile identify the
+final build as `0.9.0`. The earlier rehearsal reports retain their
+original revisions. [PR #10](https://github.com/sunny-stare/KhataStock/pull/10)
+records the independent review and evidence for the frozen release
+candidate. The release assets carry the fresh raw reports so the
+reviewed candidate tree stays reproducible.
+
+The independent review found that a shared browser session could change
+accounts while an older register tab still showed another store. Browser
+writes, saved retries and printable document links now carry the tab's
+staff and store context. The two-tab browser check confirms stale
+settlement and invoice requests are refused with both stores unchanged.
+
+**Release gate.** Record independent sign-off on the candidate in
+PR #10, then verify the merged tree on `main` before tagging and
+publishing `v0.9.0`. [Review criteria](v0.9-review.md#independent-review-and-evidence)
 Forecast accuracy on representative store histories remains open.
 
 **How to resume** — For each change, record its revision or PR, checks run,
@@ -475,7 +565,7 @@ The labels below are planning targets, not published versions.
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
 | v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Released as `v0.8.0` after all four checkpoints and the combined release commit passed Verification. |
-| v0.9 · release candidate | Independent security, load and recovery review | Publish reproducible results against predeclared targets and resolve release blockers. |
+| v0.9 · release candidate | Independent security, load and recovery review | [Load](results/v0.9-load/README.md), [register recovery](results/v0.9-register-recovery.md), [payment recovery](results/v0.9-payment-recovery.md) and [deployment rollback](results/v0.9-deployment-rollback.md) passed the predeclared targets. The [reviewer handoff](v0.9-review-handoff.md) is ready for independent review. |
 | v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
 
 **Reference sale** — Two tills request the last unit on Khata. One succeeds.

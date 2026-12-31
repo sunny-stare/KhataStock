@@ -13,13 +13,35 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, function (character) { return entities[character]; });
 }
 
+function registerOrigin() {
+  return signedInStaff && { staffId: signedInStaff.id, storeId: signedInStaff.storeIds?.[0] ?? 'default' };
+}
+
+function setRegisterHeaders(request, origin) {
+  if (!origin) return;
+  request.setRequestHeader('X-KhataStock-Staff', origin.staffId);
+  request.setRequestHeader('X-KhataStock-Store', origin.storeId);
+}
+
+function registerDocumentUrl(url) {
+  var origin = registerOrigin();
+  if (!origin) return url;
+  return url + '?' + new URLSearchParams({ registerStaff: origin.staffId, registerStore: origin.storeId });
+}
+
 function get(url, cb) {
   var x = new XMLHttpRequest();
   x.open('GET', url);
+  setRegisterHeaders(x, registerOrigin());
   x.onload = function () {
     if (x.status === 401) return window.location.reload();
     try {
-      cb(JSON.parse(x.responseText), x.status);
+      var response = JSON.parse(x.responseText);
+      if (x.status === 403 && response?.code === 'REGISTER_CONTEXT_MISMATCH') {
+        document.getElementById('shop-subtitle').textContent = response.error;
+        return;
+      }
+      cb(response, x.status);
     } catch (e) {
       cb(null, x.status);
     }
@@ -36,10 +58,7 @@ function post(url, data, cb, key, origin) {
   x.ontimeout = x.onerror;
   x.setRequestHeader('Content-Type', 'application/json');
   x.setRequestHeader('X-KhataStock-Request', '1');
-  if (origin) {
-    x.setRequestHeader('X-KhataStock-Staff', origin.staffId);
-    x.setRequestHeader('X-KhataStock-Store', origin.storeId);
-  }
+  setRegisterHeaders(x, origin ?? registerOrigin());
   if (key) {
     x.setRequestHeader('Idempotency-Key', key);
     x.timeout = 15000;
@@ -56,8 +75,13 @@ function post(url, data, cb, key, origin) {
   x.send(JSON.stringify(data));
 }
 
-function operationSlot(kind) {
+function legacyOperationSlot(kind) {
   return 'khatastock.pending.' + (signedInStaff ? signedInStaff.id + ':' : '') + kind;
+}
+
+function operationSlot(kind) {
+  var origin = registerOrigin();
+  return legacyOperationSlot(kind) + (origin ? ':' + origin.storeId : '');
 }
 
 function pendingOperation(kind) {
@@ -65,7 +89,17 @@ function pendingOperation(kind) {
 }
 
 function postOperation(kind, url, data, cb) {
+  var origin = registerOrigin();
   var slot = operationSlot(kind);
+  var legacySlot = legacyOperationSlot(kind);
+  if (origin && sessionStorage.getItem(legacySlot) !== null) {
+    if (!window.confirm('An earlier ' + kind + ' retry has no store recorded. Verify its result in the original ' +
+        'store first. Clear that retry and continue with the current submission?')) {
+      cb(0, { error: 'Reconcile the earlier ' + kind + ' before continuing.' });
+      return;
+    }
+    sessionStorage.removeItem(legacySlot);
+  }
   var request = JSON.stringify([url, data]);
   var pending = pendingOperation(kind);
   if (pending && pending.request !== request) {
@@ -86,11 +120,11 @@ function postOperation(kind, url, data, cb) {
       result = { error: 'The result is unconfirmed. Retry to use the original submission.' };
     }
     cb(status, result);
-  }, pending.key);
+  }, pending.key, origin);
 }
 
 function checkoutSlot() {
-  return operationSlot('checkout') + ':' + (signedInStaff.storeIds?.[0] ?? 'default');
+  return operationSlot('checkout');
 }
 
 function queuedCheckout() {
@@ -101,13 +135,14 @@ function queuedCheckout() {
 function restoreLegacyCheckout() {
   // Older registers saved checkout retries under the staff ID in the default store.
   if (!signedInStaff || (signedInStaff.storeIds?.[0] ?? 'default') !== 'default' || queuedCheckout()) return;
-  var legacy = pendingOperation('checkout');
+  var legacySlot = legacyOperationSlot('checkout');
+  var legacy = JSON.parse(sessionStorage.getItem(legacySlot) || 'null');
   if (!legacy) return;
   var [, payload] = JSON.parse(legacy.request);
   sessionStorage.setItem(checkoutSlot(), JSON.stringify({
     payload: payload, key: legacy.key, staffId: signedInStaff.id, storeId: 'default'
   }));
-  sessionStorage.removeItem(operationSlot('checkout'));
+  sessionStorage.removeItem(legacySlot);
 }
 
 function lockCheckoutCart(locked) {
@@ -466,7 +501,7 @@ function loadOrders() {
         '<td class="r"><strong>' + fmtMoney(o.total) + '</strong></td>' +
         '<td><span class="status-pill ' + st + '">' + (o.returnId ? 'returned' : st) + '</span></td>' +
         '<td class="r" style="white-space:nowrap">' +
-        '<a class="btn-link" href="/orders/' + Number(o.id) + '/invoice" target="_blank">Invoice &nearr;</a>' +
+        '<a class="btn-link" href="' + escapeHtml(registerDocumentUrl('/orders/' + Number(o.id) + '/invoice')) + '" target="_blank">Invoice &nearr;</a>' +
         (st === 'pending' && signedInStaff?.role !== 'accountant' ? ' <button type="button" class="btn" data-dispatch-id="' + Number(o.id) + '">Dispatch</button>' : '') +
         (st === 'completed' && !o.returnId && canManageOrders &&
           (o.paymentMode !== 'upi' || o.sandboxRefund) ?
@@ -602,7 +637,8 @@ function loadGstReconciliation() {
       var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
 
       html += '<tr>' +
-        '<td><a class="btn-link" href="/orders/' + Number(r.orderId) + '/invoice" target="_blank">#' + Number(r.orderId) + ' &nearr;</a></td>' +
+        '<td><a class="btn-link" href="' + escapeHtml(registerDocumentUrl('/orders/' + Number(r.orderId) + '/invoice')) +
+        '" target="_blank">#' + Number(r.orderId) + ' &nearr;</a></td>' +
         '<td>' + escapeHtml(r.date) + '</td>' +
         '<td>' + escapeHtml(r.customer) + '</td>' +
         '<td>' + (r.coupon ? '<span class="gst-badge">' + escapeHtml(r.coupon) + '</span>' : '-') + '</td>' +
@@ -715,8 +751,7 @@ document.getElementById('place').onclick = function () {
 
   if (signedInStaff) {
     entry = {
-      payload: payload, key: crypto.randomUUID(), staffId: signedInStaff.id,
-      storeId: signedInStaff.storeIds?.[0] ?? 'default'
+      payload: payload, key: crypto.randomUUID(), ...registerOrigin()
     };
     try {
       sessionStorage.setItem(checkoutSlot(), JSON.stringify(entry));
@@ -739,7 +774,8 @@ function checkoutResult(status, res, focusInvoice) {
   var msg = document.getElementById('msg');
   msg.className = 'ok';
   msg.innerHTML = '<strong>Order #' + Number(res.id) + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
-    ' &middot; <a href="/orders/' + Number(res.id) + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
+    ' &middot; <a href="' + escapeHtml(registerDocumentUrl('/orders/' + Number(res.id) + '/invoice')) +
+    '" target="_blank">Open GST Invoice &nearr;</a>';
   if (focusInvoice) msg.querySelector('a').focus();
   loadProducts();
   updateCartPreview();
@@ -857,7 +893,7 @@ function startRegister() {
   if (!signedInStaff && pendingOperation('checkout')) {
     document.getElementById('msg').textContent = 'An earlier checkout is unconfirmed. Submit to retry it.';
   }
-  if (pendingOperation('settlement')) {
+  if (pendingOperation('settlement') || (signedInStaff && sessionStorage.getItem(legacyOperationSlot('settlement')))) {
     document.getElementById('khata-msg').textContent = 'An earlier settlement is unconfirmed. Submit to retry it.';
   }
   loadProducts();

@@ -15,12 +15,16 @@ async function openTill(browser, base, staff) {
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 } });
   const page = await context.newPage();
   await page.goto(base);
+  await signInTill(page, staff);
+  return { context, page };
+}
+
+async function signInTill(page, staff) {
   await page.locator('#staff-id').fill(staff.id);
   await page.locator('#staff-key').fill(staff.key);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'Increase quantity for Demo rice' }).waitFor();
   await page.locator('#customer-select option[value="1"]').waitFor({ state: 'attached' });
-  return { context, page };
 }
 
 async function queueLastUnit({ context, page }) {
@@ -33,6 +37,51 @@ async function queueLastUnit({ context, page }) {
   await page.locator('#msg').filter({ hasText: 'Order queued in this tab' }).waitFor();
   assert.equal(await page.locator('#msg a').count(), 0);
   assert.equal(await page.locator('#coupon').isDisabled(), true);
+}
+
+async function verifySharedSession({ context, page }, base, southStaff, north, south) {
+  await page.getByRole('link', { name: /Order History/ }).click();
+  const invoiceLink = page.getByRole('link', { name: 'Invoice ↗' });
+  await invoiceLink.waitFor();
+  const northInvoice = await invoiceLink.getAttribute('href');
+  assert.match(northInvoice, /registerStore=north/);
+  await page.getByRole('link', { name: /Customer Khata/ }).click();
+  await page.locator('#settle-customer').selectOption('1');
+  await page.locator('#settle-amount').fill('20.00');
+
+  const secondTab = await context.newPage();
+  await secondTab.goto(base);
+  await secondTab.getByRole('button', { name: 'Sign out' }).click();
+  await signInTill(secondTab, southStaff);
+  const sale = await secondTab.request.post(base + '/api/orders', {
+    data: { items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata' },
+    headers: { 'X-KhataStock-Request': '1', 'Idempotency-Key': 'south-browser-sale' }
+  });
+  assert.equal(sale.status(), 201);
+  assert.equal((await sale.json()).id, 1001);
+  const before = await Promise.all([north.read(), south.read()]);
+
+  const rejected = page.waitForResponse(response =>
+    response.url() === base + '/api/customers/1/settle' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Record Payment Settlement' }).click();
+  const response = await rejected;
+  assert.equal(response.status(), 403);
+  assert.equal((await response.request().allHeaders())['x-khatastock-store'], 'north');
+  await page.locator('#khata-msg').filter({ hasText: 'Reload the register' }).waitFor();
+  const retrySlots = await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.includes(':settlement')));
+  assert.equal(retrySlots.length, 1);
+  assert.match(retrySlots[0], /:settlement:north$/);
+
+  const invoiceTab = await context.newPage();
+  assert.equal((await invoiceTab.goto(new URL(northInvoice, base).href)).status(), 403);
+  await secondTab.getByRole('link', { name: /Order History/ }).click();
+  const southInvoiceLink = secondTab.getByRole('link', { name: 'Invoice ↗' });
+  await southInvoiceLink.waitFor();
+  const southInvoice = await southInvoiceLink.getAttribute('href');
+  assert.match(southInvoice, /registerStore=south/);
+  assert.equal((await invoiceTab.goto(new URL(southInvoice, base).href)).status(), 200);
+  await invoiceTab.getByRole('heading', { name: 'INV-1001' }).waitFor();
+  assert.deepEqual(await Promise.all([north.read(), south.read()]), before);
 }
 
 async function main() {
@@ -58,8 +107,9 @@ async function main() {
     const opening = await north.read();
     const southOpening = await south.read();
     const staff = ['till-a', 'till-b'].map(id => ({ id, key: randomBytes(32).toString('hex') }));
-    const accounts = configuredAccounts(JSON.stringify(staff.map(({ id, key }) => ({
-      id, role: 'cashier', storeIds: ['north', 'south'], keyHash: createHash('sha256').update(key).digest('hex')
+    const southStaff = { id: 'till-south', key: randomBytes(32).toString('hex'), storeIds: ['south', 'north'] };
+    const accounts = configuredAccounts(JSON.stringify([...staff, southStaff].map(({ id, key, storeIds }) => ({
+      id, role: 'cashier', storeIds: storeIds ?? ['north', 'south'], keyHash: createHash('sha256').update(key).digest('hex')
     }))));
     server = createApp(repository, null, accounts).listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -136,6 +186,8 @@ async function main() {
     assert.deepEqual(await north.read(), committed);
     assert.deepEqual(await south.read(), southOpening);
     console.log('Offline tills returned HTTP 201 and 409. Replay preserved one order, one stock deduction and one Khata debit.');
+    await verifySharedSession(tills[winner], base, southStaff, north, south);
+    console.log('A stale register tab could neither settle nor open an invoice after a shared-session account switch.');
   } finally {
     try {
       if (browser) await browser.close();

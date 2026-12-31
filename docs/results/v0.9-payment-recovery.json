@@ -1,0 +1,97 @@
+{
+  "revision": "d25cfb4cb990318b5654e7fc210017540f1f0f0f",
+  "runnerSha256": "eaa757dba3f638d269a771ea7e682949d49a13c295cd4007cc7ea849e476a3a4",
+  "receiverSha256": "8471f3c7caf3b58edd091aba9ac413629277ef1a9eae9b8b3775b24d23a2917f",
+  "node": "v22.14.0",
+  "os": "win32 10.0.26300",
+  "dynamoSdk": "3.922.0",
+  "region": "ap-south-1",
+  "service": "AWS DynamoDB on-demand",
+  "receiver": "Local invocation of the Lambda entry point",
+  "input": "Synthetic signed Test Mode fixtures",
+  "targetMs": 900000,
+  "fenceMs": 65000,
+  "pollMs": 5000,
+  "runs": [
+    {
+      "number": 1,
+      "started": "2026-12-26T23:17:19.659Z",
+      "tableActive": "2026-12-26T23:20:42.296Z",
+      "receiver": {
+        "unsignedStatus": 401,
+        "unrelatedRouteStatus": 404
+      },
+      "recordSha256": "bf0c287ae859751b6af96440f43f31e00913d0f639f0ff8e412d4850c8bf537d",
+      "receiverReady": "2026-12-26T23:20:42.361Z",
+      "captureReplay": {
+        "status": 200,
+        "result": "duplicate"
+      },
+      "refundReplay": {
+        "status": 200,
+        "result": "duplicate"
+      },
+      "reconciled": "2026-12-26T23:20:42.707Z",
+      "durationMs": 203048,
+      "passed": true,
+      "replaysChangedNoRecords": true
+    },
+    {
+      "number": 2,
+      "started": "2026-12-26T23:20:42.707Z",
+      "tableActive": "2026-12-26T23:22:34.276Z",
+      "receiver": {
+        "unsignedStatus": 401,
+        "unrelatedRouteStatus": 404
+      },
+      "recordSha256": "bf0c287ae859751b6af96440f43f31e00913d0f639f0ff8e412d4850c8bf537d",
+      "receiverReady": "2026-12-26T23:22:34.343Z",
+      "captureReplay": {
+        "status": 200,
+        "result": "duplicate"
+      },
+      "refundReplay": {
+        "status": 200,
+        "result": "duplicate"
+      },
+      "reconciled": "2026-12-26T23:22:34.670Z",
+      "durationMs": 111962,
+      "passed": true,
+      "replaysChangedNoRecords": true
+    }
+  ],
+  "sourceReceiver": {
+    "unsignedStatus": 401,
+    "unrelatedRouteStatus": 404
+  },
+  "originalCapture": {
+    "status": 200,
+    "result": "recorded"
+  },
+  "originalRefund": {
+    "status": 200,
+    "result": "recorded"
+  },
+  "lastAcknowledgedWrite": "2026-12-26T23:16:14.221Z",
+  "writersFenced": "2026-12-26T23:16:14.221Z",
+  "recordSha256": "bf0c287ae859751b6af96440f43f31e00913d0f639f0ff8e412d4850c8bf537d",
+  "source": {
+    "items": 1,
+    "version": 2,
+    "captures": 1,
+    "refunds": 1,
+    "capturedPaise": 10500,
+    "refundedPaise": 10500
+  },
+  "backupRequested": "2026-12-26T23:17:19.261Z",
+  "backupCutoff": "2026-12-26T23:17:17.433Z",
+  "backupAvailable": "2026-12-26T23:17:19.659Z",
+  "simulatedFaultDetected": "2026-12-26T23:17:19.659Z",
+  "sourceUnchanged": true,
+  "cleanup": {
+    "passed": true,
+    "tablesAbsent": 3,
+    "backupDeleted": true
+  },
+  "passed": true
+}

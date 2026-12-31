@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const fs = require('node:fs/promises');
 const { chromium } = require('playwright');
+const { version } = require('../package.json');
 
 process.argv.push('--demo');
 process.env.KHATASTOCK_STAFF_ACCOUNTS = '';
@@ -35,6 +36,7 @@ async function main() {
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' });
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     await page.goto('http://127.0.0.1:' + server.address().port);
+    assert.equal(await page.locator('.version-pill').innerText(), 'v' + version);
     await activate(page, '[aria-label="Increase quantity for Demo rice"]');
     await tabTo(page, '#customer-select');
     await page.keyboard.press('ArrowDown');
