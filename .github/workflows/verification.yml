@@ -3,7 +3,7 @@ name: Verification
 on:
   pull_request:
   push:
-    branches: [main, release/v0.9-candidate]
+    branches: [main, release/v0.9-candidate, release/v1-showcase]
 
 permissions:
   contents: read
@@ -84,6 +84,22 @@ jobs:
         env:
           KHATASTOCK_TEST_DATABASE_URL: postgresql://khatastock:khatastock_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
         run: node scripts/browser-offline-checkout.js
+      - name: Coordinated and unexpected register recovery
+        id: register-recovery
+        env:
+          KHATASTOCK_TEST_DATABASE_URL: postgresql://khatastock:khatastock_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: |
+          out="$RUNNER_TEMP/khatastock-register-recovery"
+          mkdir -p "$out"
+          node scripts/v09-register-recovery.js "$out/coordinated.json"
+          node scripts/v09-register-recovery.js "$out/unexpected.json" --unexpected-loss
+      - name: Upload register recovery evidence
+        if: ${{ !cancelled() && steps.register-recovery.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: register-recovery-${{ github.sha }}
+          path: ${{ runner.temp }}/khatastock-register-recovery/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:
           name: register-screenshots

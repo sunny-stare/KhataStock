@@ -1,6 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Parameters:
+  BuildRevision:
+    Type: String
+    AllowedPattern: '[a-f0-9]{40}'
   RestartGeneration:
     Type: String
     Default: '1'
@@ -12,28 +15,70 @@ Resources:
       AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
       KeySchema: [{AttributeName: id, KeyType: HASH}]
       TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  RegisterLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-register'
+      RetentionInDays: 7
+  RegisterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SyntheticSessionsAndLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem']
+                Resource: !GetAtt Sessions.Arn
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !GetAtt RegisterLogs.Arn
   Register:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ./package/
+      FunctionName: !Sub '${AWS::StackName}-register'
       Handler: scripts/public-demo.handler
+      Role: !GetAtt RegisterRole.Arn
       Runtime: nodejs22.x
       MemorySize: 256
       Timeout: 15
       Environment:
         Variables:
           DEMO_TABLE: !Ref Sessions
+          DEMO_BUILD_REVISION: !Ref BuildRevision
           RESTART_GENERATION: !Ref RestartGeneration
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action: ['dynamodb:GetItem', 'dynamodb:PutItem']
-              Resource: !GetAtt Sessions.Arn
       Events:
         Demo:
           Type: HttpApi
+  DemoHttpServerErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: At least one HTTP 5xx from the synthetic demo in a minute
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref ServerlessHttpApi
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
 Outputs:
   URL:
     Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
   FunctionName:
     Value: !Ref Register
+  BuildRevision:
+    Value: !Ref BuildRevision
+  ServerErrorAlarm:
+    Value: !Ref DemoHttpServerErrors

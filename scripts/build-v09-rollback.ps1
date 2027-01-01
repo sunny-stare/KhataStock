@@ -1,5 +1,6 @@
 param(
   [Parameter(Mandatory)][string]$OutputDirectory,
+  [string]$PreviousRevision = 'v0.8.0',
   [string]$NpmCache
 )
 
@@ -52,5 +53,5 @@ exports.handler = async event => {
   }
 }
 
-Build-Artifact 'previous' 'v0.8.0' $true
+Build-Artifact 'previous' $PreviousRevision $true
 Build-Artifact 'candidate' 'HEAD' $false

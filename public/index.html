@@ -90,12 +90,13 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">Product Catalog &amp; Stock</h2>
-              <p class="panel-desc">Select quantities to add items to the current bill. GST is calculated per HSN slab.</p>
+              <p class="panel-desc">Select quantities or press Enter on an exact SKU to add one item. GST is calculated per HSN slab.</p>
             </div>
             <div class="search-box">
               <input type="text" aria-label="Search products by name, SKU or HSN" id="pos-search" placeholder="Search item, SKU, or HSN...">
             </div>
           </div>
+          <div id="pos-search-status" class="panel-desc" role="status"></div>
 
           <div class="category-pills" id="pos-categories">
             <button type="button" class="cat-pill active" data-cat="all">All Items</button>

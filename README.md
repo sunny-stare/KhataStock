@@ -1,4 +1,4 @@
-# KhataStock v0.8
+# KhataStock
 
 KhataStock is maintained in this standalone repository. Its v0 starts from
 the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
@@ -17,9 +17,9 @@ and [reorder suggestions](#reorder-suggestions-api) help with stock planning.
 v0.7 added store-scoped PostgreSQL records, stock transfers and a checkout queue
 for signed-in tills that lose their connection. [Store setup and offline checkout](docs/postgresql.md#store-isolation-and-transfers)
 
-[Open the v0.6 public demo](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [See the verification results](docs/results/README.md)
+[Open the v1.0 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [v0.9 verification evidence](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) · [v1.0 release plan](docs/v1-release.md)
 
-![KhataStock checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/demo-checkout.png)
+![KhataStock v1.0.0 checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/v1-release-checkout.png)
 
 *The demo checkout previews a ₹105 bill for the last sellable bag of rice.
 Two other bags are held for wholesale quotes.*
@@ -47,7 +47,8 @@ to reset the fixture. No secrets or inherited records are needed.
 
 ## Walk through a Khata sale
 
-1. In **New Order (POS)**, add one **Demo rice**. Select **Demo Retail** under
+1. In **New Order (POS)**, add one **Demo rice**. You can also enter the
+   exact SKU `DEMO-01` in the catalog search and press Enter. Select **Demo Retail** under
    Customer Account, **Khata (Customer Credit)** under Payment Mode and
    **Pending Dispatch** under Fulfillment Status. Leave the coupon blank.
    Check that the preview shows ₹100 subtotal, ₹5 GST and ₹105 total.
@@ -66,11 +67,11 @@ to reset the fixture. No secrets or inherited records are needed.
    negative ₹50.05 balance represents customer credit. Cancellation
    reverses the sale while retaining the recorded settlement.
 
-![Invoice 1001 for Demo Retail showing 5% line GST and a ₹105 total](docs/images/demo-invoice.png)
+![Invoice 1001 for Demo Retail showing 5% line GST and a ₹105 total](docs/images/v1-release-invoice.png)
 
 *Order History reprints invoice 1001 with its saved line GST and billed total.*
 
-![Demo Retail settlement receipt for ₹50.05 cash and a remaining ₹54.95 balance](docs/images/demo-settlement.png)
+![Demo Retail settlement receipt for ₹50.05 and a remaining ₹54.95 balance](docs/images/v1-release-khata.png)
 
 *The cash settlement leaves ₹54.95 due before cancellation.*
 
@@ -99,8 +100,8 @@ time.
 
 Use `npm run demo` on loopback with the built-in fictional records for
 screenshots, testing and evaluation. Keep real orders, credentials and the
-inherited database out of demos and artifacts. Payment-provider confirmation
-is planned.
+inherited database out of demos and artifacts. Provider confirmation has
+been exercised in Razorpay Test Mode. [Operations guide](docs/operations.md)
 
 | Failure | What you may see | Impact | Recovery |
 |---|---|---|---|

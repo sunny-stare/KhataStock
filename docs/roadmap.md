@@ -528,10 +528,35 @@ writes, saved retries and printable document links now carry the tab's
 staff and store context. The two-tab browser check confirms stale
 settlement and invoice requests are refused with both stores unchanged.
 
-**Release gate.** Record independent sign-off on the candidate in
-PR #10, then verify the merged tree on `main` before tagging and
-publishing `v0.9.0`. [Review criteria](v0.9-review.md#independent-review-and-evidence)
-Forecast accuracy on representative store histories remains open.
+**v0.9.0 released.** A separate reviewer signed off on the frozen
+candidate in [PR #10](https://github.com/sunny-stare/KhataStock/pull/10).
+The tag points to `40b182f` on `main`, which passed
+[full Verification](https://github.com/sunny-stare/KhataStock/actions/runs/52994196362).
+The [release](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0)
+includes all six exact-candidate rehearsal reports and the review record.
+
+**v1.0 showcase started.** The [v1.0 release plan](v1-release.md) defines
+the supported topology, market decisions and acceptance gates. The
+[v1 public showcase](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
+was first verified at `1.0.0-rc.1`. The browser walkthrough
+verified SKU entry, the ₹105 sale, two held units, a ₹54.95 balance and
+invoice reprint. The staged health fault cleared after 44.192 seconds
+and the CloudWatch alarm returned to OK. The [preview evidence](results/v1-preview/README.md)
+also records a rejected synthetic webhook log check.
+
+The clean checkout at `21eb85b` passed all 42 tests, desktop and mobile
+workflows, offline and stale-session checks, and the coordinated and
+unexpected register restore drills. All 8,100 measured PostgreSQL
+requests passed and the records reconciled. Test Mode payment recovery
+and rollback to v0.9.0 met their targets. The [operations guide](operations.md)
+records support boundaries and recovery responsibilities.
+
+**v1.0.0 release preparation.** The package and lockfile identify the
+frozen release candidate as `1.0.0`. [PR #11](https://github.com/sunny-stare/KhataStock/pull/11)
+records the exact-candidate evidence and independent review. Preserve
+the earlier rehearsal revisions in their reports. Confirm full
+Verification on the matching `main` tree before publishing the tag.
+Live-shop onboarding remains subject to the separate pilot gate.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
@@ -565,8 +590,8 @@ The labels below are planning targets, not published versions.
 | v0.6 · milestone 3 | Reproducible deployment, monitoring and public demo | Complete C. Rehearse deploy, rollback and recovery. Publish measured latency, error rates and environment. |
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
 | v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Released as `v0.8.0` after all four checkpoints and the combined release commit passed Verification. |
-| v0.9 · release candidate | Independent security, load and recovery review | [Load](results/v0.9-load/README.md), [register recovery](results/v0.9-register-recovery.md), [payment recovery](results/v0.9-payment-recovery.md) and [deployment rollback](results/v0.9-deployment-rollback.md) passed the predeclared targets. The [reviewer handoff](v0.9-review-handoff.md) is ready for independent review. |
-| v1.0 · production showcase | Tagged release, working demo and operations guide | Reproduce setup, restore and the complete reference sale from a clean environment. Document supported scope and residual risks. |
+| v0.9 · release candidate | Independent security, load and recovery review | Released as [`v0.9.0`](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) after the independent review and exact release verification passed. |
+| v1.0 · production showcase | Tagged release, version-matched demo and operations guide | [Preview and rehearsals](results/v1-preview/README.md) are verified. Apply the [v1.0 release gates](v1-release.md) to the frozen candidate before publishing. |
 
 **Reference sale** — Two tills request the last unit on Khata. One succeeds.
 Retry the successful request, take a partial settlement, change the tax rule

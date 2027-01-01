@@ -82,6 +82,10 @@ body {
   gap: 12px;
 }
 
+#staff-sign-out[hidden] {
+  display: none;
+}
+
 .meta-chip {
   font-size: 12px;
   background: #1e293b;
