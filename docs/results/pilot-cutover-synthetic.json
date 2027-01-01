@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "version": "1.0.0",
+  "registerRevision": "13220cd0bf5fbba59d448e6fc7a99ee3c1418f6d",
+  "node": "v22.14.0",
+  "startedUtc": "2027-01-01T23:43:58.531Z",
+  "input": "Tagged synthetic fixture with a dispatched Khata sale",
+  "cutoffToVerifiedTargetMs": 2077.02,
+  "preWriteFallbackMs": 26.27,
+  "backupRestoreAndReplayMs": 2931.9,
+  "reconciliation": {
+    "counts": {
+      "products": 4,
+      "customers": 2,
+      "orders": 1,
+      "settlements": 1,
+      "auditLog": 3
+    },
+    "referenceStock": {
+      "id": 1,
+      "onHand": 2,
+      "held": 2,
+      "sellable": 0
+    },
+    "khataBalanceBeforeCutoverPaise": 10500,
+    "khataBalanceAfterReplayPaise": 5495,
+    "persistedInvoiceSha256": "e3f6653e673658c754b4be9f0ff8ed5b69f0fef7323e9944b020b56b4a9cc892",
+    "invoiceByteIdentical": true,
+    "originalSettlementReplayFieldsIdentical": true,
+    "duplicateChangedNoRecords": true,
+    "sourceSnapshotSha256": "a60137624e3788f1b7d18f57643c0cd382ec20b237387188e1dcc52fc484fa85",
+    "sourceUnchanged": true
+  },
+  "disposableDatabasesDropped": true,
+  "finishedUtc": "2027-01-01T23:44:04.700Z"
+}
