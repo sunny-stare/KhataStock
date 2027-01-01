@@ -537,8 +537,8 @@ includes all six exact-candidate rehearsal reports and the review record.
 
 **v1.0 showcase started.** The [v1.0 release plan](v1-release.md) defines
 the supported topology, market decisions and acceptance gates. The
-[v1.0.0-rc.1 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
-serves a version-identifiable synthetic register. The browser walkthrough
+[v1 public showcase](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
+was first verified at `1.0.0-rc.1`. The browser walkthrough
 verified SKU entry, the ₹105 sale, two held units, a ₹54.95 balance and
 invoice reprint. The staged health fault cleared after 44.192 seconds
 and the CloudWatch alarm returned to OK. The [preview evidence](results/v1-preview/README.md)
@@ -551,12 +551,12 @@ requests passed and the records reconciled. Test Mode payment recovery
 and rollback to v0.9.0 met their targets. The [operations guide](operations.md)
 records support boundaries and recovery responsibilities.
 
-**Next independently verifiable task — freeze the v1.0 release candidate.**
-Run the acceptance gates on the frozen candidate, check that the public
-preview serves that build, and record an independent reviewer’s sign-off.
-Confirm full Verification on the matching `main` tree before publishing
-the tag. [Draft PR #11](https://github.com/sunny-stare/KhataStock/pull/11)
-tracks the work. Live-shop onboarding remains subject to the pilot gate.
+**v1.0.0 release preparation.** The package and lockfile identify the
+frozen release candidate as `1.0.0`. [PR #11](https://github.com/sunny-stare/KhataStock/pull/11)
+records the exact-candidate evidence and independent review. Preserve
+the earlier rehearsal revisions in their reports. Confirm full
+Verification on the matching `main` tree before publishing the tag.
+Live-shop onboarding remains subject to the separate pilot gate.
 
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the

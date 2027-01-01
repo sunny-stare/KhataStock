@@ -64,9 +64,11 @@ the alarm's `OK → ALARM → OK` history. [Preview evidence](results/v1-preview
    table attached. Replay the original checkout and settlement keys and
    compare their receipts, stock and Khata. The [rollback rehearsal](results/v0.9-deployment-rollback.md)
    demonstrates recovery through an immutable Lambda version.
-   For the v1 rollback drill, build with
+   For the v1 rollback drill, fetch the `v0.9.0` tag or use its verified
+   commit `40b182f0963ae1dfc746e7a49e3a25d41a702149`. Run
    `scripts/build-v09-rollback.ps1 -OutputDirectory node_modules/.v1-rollback -PreviousRevision v0.9.0`
-   and the candidate checked out. The rollback runner compares the
+   with the candidate checked out and substitute the commit if the tag
+   is unavailable locally. The rollback runner compares the
    deployed code digests and submitted receipts.
 3. For store data recovery, follow the [PostgreSQL restore runbook](postgresql.md#history-and-recovery).
    Use one coordinated set for both ends of a transfer. Compare counts,

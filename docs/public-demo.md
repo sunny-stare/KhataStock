@@ -1,6 +1,8 @@
 # Always-on synthetic register
 
-Open the [v1.0.0-rc.1 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/).
+Open the [v1.0 showcase](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/).
+The header shows the deployed build version, and `/healthz` reports its
+Git revision.
 The [v0.6 public register](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/)
 is available for the historical walkthrough.
 Each new cookie session starts with the synthetic fixture. A private browser

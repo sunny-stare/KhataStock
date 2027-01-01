@@ -1,7 +1,8 @@
 # v1.0 synthetic preview evidence
 
-The [public preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
-serves `1.0.0-rc.1` from `f9286e040554c17ce0be42099e8d53b0fe36ac73`.
+The [public showcase](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
+served `1.0.0-rc.1` from `f9286e040554c17ce0be42099e8d53b0fe36ac73`
+in the refreshed preview rehearsal documented here.
 It has its own synthetic DynamoDB session table and HTTPS API in Mumbai.
 The initial deployment and monitoring drills used
 `401c8fa2e7885d868c3b56e1592a3307b1658b71`. [Initial build Verification](https://github.com/sunny-stare/KhataStock/actions/runs/53174364767)

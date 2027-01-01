@@ -72,11 +72,13 @@ async function main() {
     await activate(page, '#btn-record-settlement');
     await page.locator('#khata-msg').filter({ hasText: '54.95' }).waitFor();
     await checkWidth(page);
+    await page.screenshot({ path: 'browser-results/khata-' + width + '.png', fullPage: true });
     await activate(page, '#tab-orders');
     await tabTo(page, '#orders a[href="/orders/1001/invoice"]');
     const [invoice] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
     await invoice.locator('.grand').filter({ hasText: '105.00' }).waitFor();
     await checkWidth(invoice);
+    await invoice.screenshot({ path: 'browser-results/invoice-' + width + '.png', fullPage: true });
     await invoice.evaluate(() => { window.print = () => { window.printRequested = true; }; });
     await activate(invoice, '#print-invoice');
     assert.ok(await invoice.evaluate(() => window.printRequested));
