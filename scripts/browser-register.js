@@ -44,6 +44,7 @@ async function main() {
     await page.keyboard.type('DEMO-01');
     await page.keyboard.press('Enter');
     await page.locator('#pos-search-status').filter({ hasText: 'Added one Demo rice' }).waitFor();
+    assert.equal(await page.locator('#staff-sign-out').isVisible(), false, 'synthetic demos have no signed-in staff');
     await page.keyboard.type('DEMO-01');
     await page.keyboard.press('Enter');
     await page.locator('#pos-search-status').filter({ hasText: 'No more sellable units of Demo rice' }).waitFor();
