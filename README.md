@@ -1,31 +1,40 @@
 # KhataStock
 
-KhataStock is maintained in this standalone repository. Its v0 starts from
-the verified ShopLedger A–C codebase. [Project and data attribution](docs/evaluation.md)
-records its source and license.
+**Point of sale, inventory, customer credit and GST invoices for independent Indian retailers.**
 
-When a shop sells on credit, the till, stock count, customer balance and
-invoice all need to agree. KhataStock brings those records together for each
-shop. It handles cash sales, recorded UPI payments, Khata credit, stock holds,
-dispatch, cancellations, settlements and printable GST invoices.
+A Khata sale changes the till receipt, sellable stock and customer balance
+together. The original invoice remains available for reprint after catalog
+prices or tax settings change.
 
-Staff can use four store-scoped APIs in v0.8. [Demand forecasts](#demand-forecast-api)
-and [reorder suggestions](#reorder-suggestions-api) help with stock planning.
-[Khata ageing](#khata-ageing-api) shows current receivables, and the
-[read-only assistant](#read-only-assistant-api) cites the records behind its answers.
-
-v0.7 added store-scoped PostgreSQL records, stock transfers and a checkout queue
-for signed-in tills that lose their connection. [Store setup and offline checkout](docs/postgresql.md#store-isolation-and-transfers)
-
-[Open the v1.0 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [v0.9 verification evidence](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) · [v1.0 release plan](docs/v1-release.md)
+[Try the public demo](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [v1.0.0 release](https://github.com/sunny-stare/KhataStock/releases/tag/v1.0.0) · [Operations](docs/operations.md) · [Live-shop pilot](docs/live-shop-pilot.md)
 
 ![KhataStock v1.0.0 checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/v1-release-checkout.png)
 
 *The demo checkout previews a ₹105 bill for the last sellable bag of rice.
 Two other bags are held for wholesale quotes.*
 
-[Returns, supplier receipts and GST review](docs/stock-documents.md) ·
-[Razorpay Test Mode rehearsal](docs/sandbox-payments.md)
+## What you can do
+
+| Workflow | Capabilities |
+| --- | --- |
+| Billing | Enter an exact SKU, take cash or record a manual UPI payment, bill to Khata, and dispatch, cancel or return a sale. [Walk through a sale](#walk-through-a-khata-sale) |
+| Stock | Track physical, held and sellable quantities. Receive supplier stock and transfer units between assigned PostgreSQL stores. [Stock documents](docs/stock-documents.md) · [Store setup](docs/postgresql.md#store-isolation-and-transfers) |
+| Khata and invoices | Record partial settlements, view ageing, and reprint the saved invoice and line GST. [Khata ageing](#khata-ageing-api) |
+| Staff and interrupted checkout | Use cashier, manager and accountant roles. A signed-in till can queue one checkout per open tab and retry it with the original key. [Staff accounts](#staff-accounts) · [Offline checkout](docs/postgresql.md#offline-checkout) |
+| Planning | Read demand forecasts, reorder suggestions and cited answers scoped to the current store. [Forecasts](#demand-forecast-api) · [Reorder suggestions](#reorder-suggestions-api) · [Read-only assistant](#read-only-assistant-api) |
+
+## Choose an environment
+
+| Environment | Start here |
+| --- | --- |
+| Public HTTPS demo | Use fictional records. A fresh browser session starts with the original fixture. [Public walkthrough](docs/public-demo.md) |
+| Local demo | Run in memory with the same fictional workflow. [Quickstart](#run-the-isolated-demo) |
+| Authenticated register | Run one loopback instance with Node.js 22 and PostgreSQL 17. [Setup and verification](docs/postgresql.md) |
+| Live-shop pilot | Rehearse the shop's import, device checks, closeout and fallback before approving live writes. [Pilot runbook](docs/live-shop-pilot.md) |
+
+Manual UPI entries record the payment channel. Bank/provider confirmation is a
+separate check. The provider integration has been exercised in
+[Razorpay Test Mode](docs/sandbox-payments.md).
 
 ## Run the isolated demo
 
@@ -73,28 +82,29 @@ to reset the fixture. No secrets or inherited records are needed.
 
 ![Demo Retail settlement receipt for ₹50.05 and a remaining ₹54.95 balance](docs/images/v1-release-khata.png)
 
-*The cash settlement leaves ₹54.95 due before cancellation.*
+*This screenshot shows a manually recorded UPI settlement of ₹50.05, leaving ₹54.95 due. The walkthrough uses Cash.*
 
 ## Architecture and evidence
 
-- [JSON architecture](docs/architecture.svg) shows the Express routes,
-  checkout snapshot, legacy invoice fallback and JSON write boundary.
-- [PostgreSQL setup and verification](docs/postgresql.md) covers versioned
-  migrations, atomic checkout, retry keys, stock and Khata history, and backup recovery.
-- [PostgreSQL roadmap diagram](docs/architecture-postgresql.svg) shows the
-  intended evolution of the storage layer.
-- [Evaluation and dataset attribution](docs/evaluation.md) explains the
-  synthetic fixture and provides an HTTP checklist. [Phase B results](docs/results/README.md)
-  contain the exact tested revision, runtime and raw outputs.
-- [Build roadmap and 12-point checklist](docs/roadmap.md#repository-quality-checklist)
-  track the repository evidence. The [v0 release](https://github.com/sunny-stare/KhataStock/releases/tag/v0)
-  is the starting point for development here. [ISC license](LICENSE) covers the code
-  and synthetic fixture as described in the attribution.
+The reference register uses an Express application with one PostgreSQL writer
+transaction per store change. Staff roles and store assignments are enforced
+on the server. A checkout commits stock, Khata, audit history and the invoice
+snapshot together. The public showcase uses an isolated synthetic session
+store. [Topology and operating guide](docs/operations.md) · [PostgreSQL storage contract](docs/postgresql.md#repository-contract) · [Legacy JSON architecture](docs/architecture.svg)
+
+| v1.0.0 release check | Verified result |
+| --- | --- |
+| Clean checkout and GitHub Verification | 42 passed, zero skipped. Desktop and mobile register, offline race, restore and Test Mode image checks passed. [GitHub Actions](https://github.com/sunny-stare/KhataStock/actions/runs/53216741594) |
+| PostgreSQL load | 8,100 measured requests across three synthetic runs at 15 requests/s, with zero unexpected results and stock and Khata reconciled. Worst-run p95 was 42.20 ms for reads and 128.17 ms for writes. |
+| Recovery | The private deployment rollback returned v0.9.0 to service in 104 ms. The simulated PostgreSQL loss recovered and reconciled in 2.685 s. |
+| Release evidence | Independent review, raw load samples, recovery reports and screenshots. [PR #11](https://github.com/sunny-stare/KhataStock/pull/11) · [Download evidence](https://github.com/sunny-stare/KhataStock/releases/download/v1.0.0/khatastock-v1.0.0-evidence.zip) |
 
 Checkout applies coupon discounts before GST and stores the resulting line
 breakdown. Historical orders without a valid snapshot keep their billed
 totals and label or omit reconstructed line GST. Business dates use Kolkata
 time.
+
+[Roadmap](docs/roadmap.md) · [Evaluation and ShopLedger attribution](docs/evaluation.md) · [ISC license](LICENSE)
 
 ## Limitations and recovery
 

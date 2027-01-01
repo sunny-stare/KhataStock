@@ -558,6 +558,23 @@ the earlier rehearsal revisions in their reports. Confirm full
 Verification on the matching `main` tree before publishing the tag.
 Live-shop onboarding remains subject to the separate pilot gate.
 
+**v1.0.0 published.** [PR #11](https://github.com/sunny-stare/KhataStock/pull/11)
+records independent approval and the matching verified main tree. The
+[release](https://github.com/sunny-stare/KhataStock/releases/tag/v1.0.0)
+contains the evidence archive. The public showcase passed the post-publication
+smoke with the v1.0.0 badge.
+
+**Live-shop pilot prepared.** The README presents the v1.0.0 supported
+environments, verified outcomes and pilot boundary. The
+[pilot runbook](live-shop-pilot.md) assigns decision owners and covers
+source mapping, device checks, the final write freeze, opening and fallback.
+The [synthetic cutover](results/pilot-cutover-synthetic.md) reconciled a
+native JSON import, reopened the legacy register before target writes, and
+restored and replayed a ₹50.05 settlement after a target write. The next
+independently verifiable task is to map a fictional export from the selected
+shop's existing system and run it through a disposable import. The shop
+owner, accountant, export format, devices and rehearsal window remain open.
+
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
 milestone open, capture the failure and add a regression case before fixing
@@ -591,7 +608,8 @@ The labels below are planning targets, not published versions.
 | v0.7 · distributed operations | Store isolation, transfers, offline queue and conflict handling | Verified locally and in GitHub Actions. See the build handoff for paired movements, disconnected-till replay and conflict evidence. |
 | v0.8 · intelligence | Forecasts, ageing, reorder suggestions and read-only assistant | Released as `v0.8.0` after all four checkpoints and the combined release commit passed Verification. |
 | v0.9 · release candidate | Independent security, load and recovery review | Released as [`v0.9.0`](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) after the independent review and exact release verification passed. |
-| v1.0 · production showcase | Tagged release, version-matched demo and operations guide | [Preview and rehearsals](results/v1-preview/README.md) are verified. Apply the [v1.0 release gates](v1-release.md) to the frozen candidate before publishing. |
+| v1.0 · production showcase | Tagged release, version-matched demo and operations guide | [v1.0.0 published](https://github.com/sunny-stare/KhataStock/releases/tag/v1.0.0) with independent review, matching main Verification and public smoke. |
+| Live-shop pilot | Shop import, device and cutover sign-off | [Synthetic rehearsal passed](results/pilot-cutover-synthetic.md). [Shop intake and private rehearsal](live-shop-pilot.md) are pending. |
 
 **Reference sale** — Two tills request the last unit on Khata. One succeeds.
 Retry the successful request, take a partial settlement, change the tax rule

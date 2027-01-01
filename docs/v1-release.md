@@ -60,3 +60,5 @@ offline sale stays unconfirmed, alerts fire or stock and credit totals
 disagree. Keep the production data store isolated from the demo and the
 payment sandbox. Record the pilot's operating scope and approval before
 using live customer data.
+
+Use the [pilot cutover runbook](live-shop-pilot.md) to collect shop inputs, rehearse both fallback paths and record the decision.

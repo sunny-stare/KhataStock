@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Public showcase | Demonstrate checkout, stock, Khata settlement and invoice reprint | Synthetic sessions only. The same browser session keeps its demo records. A new session starts from the fixture. |
 | Local evaluation | Run `npm run demo` with a clean checkout | Synthetic memory store. Restart to reset it. |
-| Authenticated register | Run one instance on loopback with PostgreSQL 17 and configured staff accounts | Use a disposable database until the [live-shop pilot gate](v1-release.md#live-shop-pilot-gate) is signed off. Export and reconciliation output contain store records. |
+| Authenticated register | Run one instance on loopback with PostgreSQL 17 and configured staff accounts | Use a disposable database until the [live-shop pilot runbook](live-shop-pilot.md) is signed off. Export and reconciliation output contain store records. |
 | Payment rehearsal | Use the isolated Test Mode receiver | Keep the provider sandbox separate from the register and public demo. [Sandbox guide](sandbox-payments.md) |
 
 ```mermaid
