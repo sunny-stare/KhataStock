@@ -1,6 +1,6 @@
 # Always-on synthetic register
 
-Open the [public register](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/).
+Open the [v0.6 public register](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/).
 Each new cookie session starts with the synthetic fixture. A private browser
 window lets you try the sale again. Use fictional entries in this public demo.
 
@@ -10,25 +10,31 @@ concurrent requests. The function role has read and conditional-write access
 to the demo table. DynamoDB TTL schedules inactive records for deletion after
 one day. The payment receiver and store databases use separate infrastructure.
 
-## Deployment
+## Build and verify a separate preview
 
-From a clean checkout, create a build directory outside the source tree. Copy
-`infrastructure/public-demo.yaml` there as `template.yaml`. Under its
-`package/` directory copy `server.js`, `config.js`, the npm manifest and
-lockfile, `lib/`, `routes/`, `public/`, `fixtures/`, and
-`scripts/public-demo.js` with its directory preserved. Run
-`npm ci --omit=dev` inside the package. Use a private deployment bucket in
-the same region and run these commands from the build directory.
+Build from a committed revision using Node 22.14.0 and npm 10.9.2.
+The build script archives the register source and synthetic fixtures,
+installs the locked runtime packages, and writes the version and full
+revision to `build.json`. Choose a private packaging bucket in Mumbai.
+Use `khatastock-v1-preview` as the preview stack name so the existing
+demo and the payment staging resources stay separate.
 
-```sh
-aws cloudformation package --region ap-south-1 --template-file template.yaml --s3-bucket "$DEPLOY_BUCKET" --output-template-file packaged.yaml
-aws cloudformation deploy --region ap-south-1 --template-file packaged.yaml --stack-name khatastock-public-demo --capabilities CAPABILITY_IAM --parameter-overrides RestartGeneration=2
+```powershell
+./scripts/build-public-demo.ps1 -OutputDirectory 'node_modules/.demo-build' -Revision HEAD
+$demoBuild = Get-Content node_modules/.demo-build/build.json -Raw | ConvertFrom-Json
+aws cloudformation package --region ap-south-1 --template-file node_modules/.demo-build/template.yaml --s3-bucket "$env:KHATASTOCK_DEMO_DEPLOY_BUCKET" --s3-prefix khatastock-v1-preview --output-template-file node_modules/.demo-build/packaged.yaml
+aws cloudformation deploy --region ap-south-1 --template-file node_modules/.demo-build/packaged.yaml --stack-name khatastock-v1-preview --capabilities CAPABILITY_IAM --parameter-overrides "BuildRevision=$($demoBuild.revision)" RestartGeneration=1
+$demoOrigin = aws cloudformation describe-stacks --region ap-south-1 --stack-name khatastock-v1-preview --query "Stacks[0].Outputs[?OutputKey=='URL'].OutputValue | [0]" --output text
+node scripts/verify-public-demo.cjs --origin $demoOrigin --version $demoBuild.version --revision $demoBuild.revision demo-result.json
 ```
 
-Increment the restart generation to recycle the function environment while
-preserving the API and session table. Stack outputs give the URL and function
-name. Run `node scripts/verify-public-demo.cjs` against the published demo.
-An optional new filename saves the request timings.
+The verifier checks the visible badge, build headers, database health,
+export denial, checkout and payment replay, invoice reprint and isolation
+between two cookie sessions. It writes sanitized timings to a new filename.
+Increment `RestartGeneration` and verify the same build again to rehearse
+a Lambda restart. The session table and API URL persist across the update.
+The stack exposes the server-error alarm and retains register logs for
+seven days.
 
 ## Release evidence
 

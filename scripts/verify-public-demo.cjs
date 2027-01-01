@@ -2,12 +2,32 @@ const assert = require('node:assert/strict');
 const { createHash, randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
-const publicOrigin = 'https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com';
+const { parseArgs } = require('node:util');
+const defaultOrigin = 'https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com';
 const samples = [];
 const cases = [];
 const nonce = randomBytes(8).toString('hex');
 
 async function main() {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    origin: { type: 'string' }, version: { type: 'string' }, revision: { type: 'string' }
+  } });
+  const target = new URL(values.origin ?? defaultOrigin);
+  if (target.origin === 'null' || target.protocol !== 'https:' ||
+      ![target.origin, target.origin + '/'].includes(target.href) || positionals.length > 1) {
+    throw new Error('Use an HTTPS origin and at most one output filename.');
+  }
+  const verifyBuild = values.origin !== undefined || values.version !== undefined || values.revision !== undefined;
+  if (verifyBuild && (!values.version || !/^[a-f0-9]{40}$/.test(values.revision ?? ''))) {
+    throw new Error('Supply both --version and --revision to verify the deployed build.');
+  }
+  const publicOrigin = target.origin;
+  const build = verifyBuild ? { version: values.version, revision: values.revision } : undefined;
+  function verifyHeaders(response) {
+    if (!build) return;
+    assert.equal(response.headers.get('x-khatastock-version'), build.version, 'deployed package version');
+    assert.equal(response.headers.get('x-khatastock-revision'), build.revision, 'deployed revision');
+  }
   let sessionCookie;
   const started = new Date().toISOString();
   async function request(name, route, expected = 200, body, key) {
@@ -20,6 +40,7 @@ async function main() {
     try {
       const response = await fetch(publicOrigin + route + split + 'run=' + nonce + '-' + randomBytes(4).toString('hex'),
         { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+      verifyHeaders(response);
       if (!sessionCookie) sessionCookie = response.headers.get('set-cookie').split(';')[0];
       const content = Buffer.from(await response.arrayBuffer());
       const status = response.status;
@@ -44,6 +65,12 @@ async function main() {
   const cart = { items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata', status: 'pending' };
   const root = await request('register HTML', '/');
   assert.match(root.toString(), /KhataStock/);
+  if (build) {
+    const badge = root.toString().match(/class="version-pill">([^<]+)</)?.[1];
+    assert.equal(badge, 'v' + build.version, 'version badge');
+    assert.deepEqual(await request('database health', '/healthz'), { status: 'ok', ...build });
+    await request('public export denied', '/api/admin/export', 403);
+  }
   await request('register JavaScript', '/js/app.js');
   await request('register CSS', '/css/style.css');
   assert.deepEqual(await stock('stock before sale'), [3, 2, 1]);
@@ -69,14 +96,23 @@ async function main() {
   assert.equal(await balance('Khata after cancellation'), -50.05);
   cases.push(...samples);
 
-  const fresh = await fetch(publicOrigin + '/api/products');
+  const fresh = await fetch(publicOrigin + '/api/products', { signal: AbortSignal.timeout(12000) });
+  verifyHeaders(fresh);
+  assert.equal(fresh.status, 200);
   assert.equal((await fresh.json())[0].sellable, 1);
-  const freshCookie = fresh.headers.get('set-cookie').split(';')[0];
+  const setCookie = fresh.headers.get('set-cookie');
+  assert.match(setCookie, /; Secure\b/i);
+  assert.match(setCookie, /; HttpOnly\b/i);
+  assert.match(setCookie, /; SameSite=Strict\b/i);
+  const freshCookie = setCookie.split(';')[0];
   assert.notEqual(freshCookie, sessionCookie);
-  const options = { headers: { cookie: freshCookie } };
+  const options = { headers: { cookie: freshCookie }, signal: AbortSignal.timeout(12000) };
   const account = await fetch(publicOrigin + '/api/customers', options);
+  verifyHeaders(account);
+  assert.equal(account.status, 200);
   assert.equal((await account.json()).customers[0].balance, 0);
   const order = await fetch(publicOrigin + '/api/orders/1001', options);
+  verifyHeaders(order);
   assert.equal(order.status, 404);
 
   const readRoutes = ['/api/products', '/api/customers', '/api/orders/1001', '/orders/1001/invoice'];
@@ -84,7 +120,7 @@ async function main() {
     for (let iteration = 0; iteration < 10; iteration++) await request('read workload ' + (i + 1), route);
   }));
   const evidence = {
-    freshSessionVerified: true,
+    build, freshSessionVerified: true,
     started, finished: new Date().toISOString(), client: `${os.platform()} ${os.release()} Node ${process.version}`,
     environment: 'AWS Mumbai HTTP API, Lambda Node 22, DynamoDB isolated cookie sessions',
     scenario: { saleId: sale.id, totalPaise: 10500, gstPaise: 500, settledBalancePaise: 5495,
@@ -92,7 +128,7 @@ async function main() {
       invoiceSha256: createHash('sha256').update(invoice).digest('hex'), invoiceIdentical: true },
     workflow: summarize(cases), readWorkload: summarize(samples.slice(cases.length)), overall: summarize(samples), samples
   };
-  if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(evidence, null, 2), { flag: 'wx' });
+  if (positionals[0]) fs.writeFileSync(positionals[0], JSON.stringify(evidence, null, 2), { flag: 'wx' });
   console.log(JSON.stringify({ ...evidence, samples: undefined }));
 }
 

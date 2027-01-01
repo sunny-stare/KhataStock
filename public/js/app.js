@@ -680,7 +680,36 @@ document.getElementById('tab-audit').onclick = function () { showTab('audit'); r
 document.getElementById('recon-alert-btn').onclick = function () { showTab('audit'); };
 
 document.getElementById('pos-search').oninput = function () {
+  document.getElementById('pos-search-status').textContent = '';
   renderCatalogTable();
+};
+
+document.getElementById('pos-search').onkeydown = function (event) {
+  var code = this.value.trim().toLowerCase();
+  if (event.key !== 'Enter' || event.isComposing || !code) return;
+  event.preventDefault();
+  var status = document.getElementById('pos-search-status');
+  if (queuedCheckout()) {
+    status.textContent = 'Resolve the queued checkout before adding an item.';
+    return;
+  }
+  var matches = allProducts.filter(function (product) {
+    return String(product.sku ?? '').toLowerCase() === code;
+  });
+  if (matches.length !== 1) {
+    status.textContent = 'Enter an exact SKU for one catalog item.';
+    this.select();
+    return;
+  }
+  var product = matches[0];
+  this.value = '';
+  renderCatalogTable();
+  if (Number(cartQuantities[product.id] || 0) >= (product.sellable ?? product.stock)) {
+    status.textContent = 'No more sellable units of ' + product.name + '.';
+    return;
+  }
+  window.stepQty(product.id, 1);
+  status.textContent = 'Added one ' + product.name + '.';
 };
 
 var catButtons = document.querySelectorAll('#pos-categories .cat-pill');

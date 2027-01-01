@@ -1,0 +1,60 @@
+# KhataStock operations guide
+
+## Choose the supported environment
+
+| Environment | Use | Data and limits |
+| --- | --- | --- |
+| Public showcase | Demonstrate checkout, stock, Khata settlement and invoice reprint | Synthetic sessions only. The same browser session keeps its demo records. A new session starts from the fixture. |
+| Local evaluation | Run `npm run demo` with a clean checkout | Synthetic memory store. Restart to reset it. |
+| Authenticated register | Run one instance on loopback with PostgreSQL 17 and configured staff accounts | Use a disposable database until the [live-shop pilot gate](v1-release.md#live-shop-pilot-gate) is signed off. Export and reconciliation output contain store records. |
+| Payment rehearsal | Use the isolated Test Mode receiver | Keep the provider sandbox separate from the register and public demo. [Sandbox guide](sandbox-payments.md) |
+
+## Deploy and verify
+
+The release maintainer packages the exact Git revision, checks the
+deployed version and revision, and records the smoke result with the
+release. Follow the [public demo runbook](public-demo.md) for HTTPS
+deployment. For the authenticated register, use the [PostgreSQL
+setup](postgresql.md), migrate and import into a disposable database,
+and configure distinct accounts for cashier, manager and accountant.
+Use the signed-in browser checks in GitHub Verification to exercise
+the till race and stale-tab refusal.
+
+## Monitor and respond
+
+The staging maintainer checks the synthetic demo's `/healthz` result,
+version, release SHA and CloudWatch server-error alarm after deploy.
+Check for HTTP 5xx, unexpected authorization errors, missing receipt
+replays and stock or Khata mismatches. For an acknowledged write with
+an uncertain screen response, keep the original request and operation
+key. Check the order history or settlement receipts before resubmitting.
+An offline checkout is provisional until sync returns its receipt.
+
+Keep health and incident notes to UTC times, build IDs, statuses and
+sanitized checks. Inspect a synthetic webhook log sample before signing
+off on redaction. Restrict access to backup files and never copy store
+snapshots, tokens or payment payloads into release artifacts.
+
+## Recover and reopen
+
+1. Stop writes when the data or deployment is in doubt. Record the last
+   acknowledged transactions, the time the failure was observed, and
+   the most recent durable recovery checkpoint for each store.
+2. For a deployment failure, route synthetic traffic back to the
+   previous verified artifact and check its revision. Keep the session
+   table attached. Replay the original checkout and settlement keys and
+   compare their receipts, stock and Khata. The [rollback rehearsal](results/v0.9-deployment-rollback.md)
+   demonstrates recovery through an immutable Lambda version.
+3. For store data recovery, follow the [PostgreSQL restore runbook](postgresql.md#history-and-recovery).
+   Use one coordinated set for both ends of a transfer. Compare counts,
+   physical and held stock, balances, invoices and retry keys before
+   authorizing writes. Keep the affected source and backup separate.
+4. Compare checkout and payment acknowledgements after the restore point
+   with the restored records before reopening. Reconcile any missing
+   receipt with the operator. Record elapsed time to service readiness
+   and the interval of committed writes that could not be recovered.
+
+For a live pilot, the shop operator owns the backup schedule, credentials
+and reopening decision. The release maintainer owns the synthetic
+deployment, build evidence and rollback runbook. A live pilot needs
+explicit incident and escalation contacts before onboarding.

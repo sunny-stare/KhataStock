@@ -37,7 +37,17 @@ async function main() {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     await page.goto('http://127.0.0.1:' + server.address().port);
     assert.equal(await page.locator('.version-pill').innerText(), 'v' + version);
-    await activate(page, '[aria-label="Increase quantity for Demo rice"]');
+    await tabTo(page, '#pos-search');
+    await page.keyboard.type('DEMO-0');
+    await page.keyboard.press('Enter');
+    await page.locator('#pos-search-status').filter({ hasText: 'Enter an exact SKU' }).waitFor();
+    await page.keyboard.type('DEMO-01');
+    await page.keyboard.press('Enter');
+    await page.locator('#pos-search-status').filter({ hasText: 'Added one Demo rice' }).waitFor();
+    await page.keyboard.type('DEMO-01');
+    await page.keyboard.press('Enter');
+    await page.locator('#pos-search-status').filter({ hasText: 'No more sellable units of Demo rice' }).waitFor();
+    assert.equal(await page.getByRole('spinbutton', { name: 'Quantity for Demo rice' }).inputValue(), '1');
     await tabTo(page, '#customer-select');
     await page.keyboard.press('ArrowDown');
     await tabTo(page, '#payment-mode');
