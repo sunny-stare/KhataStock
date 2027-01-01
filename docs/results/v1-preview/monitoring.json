@@ -1,0 +1,24 @@
+{
+  "initialAlarmState": "OK",
+  "readyUtc": "2027-01-01T17:41:25.4837974Z",
+  "revision": "401c8fa2e7885d868c3b56e1592a3307b1658b71",
+  "failureUtc": "2027-01-01T17:40:41.2914786Z",
+  "version": "1.0.0-rc.1",
+  "recoveredStatus": 200,
+  "elapsedMs": 44192,
+  "alarmName": "khatastock-v1-preview-DemoHttpServerErrors-wmQpRRhlCKKA",
+  "faultStatus": 503,
+  "restoredRestartGeneration": 2,
+  "startedUtc": "2027-01-01T17:40:36.7414551Z",
+  "transitions": [
+    {
+      "At": "2027-01-01T23:13:02.494+05:30",
+      "Summary": "Alarm updated from ALARM to OK"
+    },
+    {
+      "At": "2027-01-01T23:12:02.5+05:30",
+      "Summary": "Alarm updated from OK to ALARM"
+    }
+  ],
+  "observedAlarmState": "OK"
+}

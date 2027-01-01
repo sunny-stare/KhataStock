@@ -16,6 +16,10 @@ through stock, credit, partial payment, and the original invoice. A
 cashier can recover a missed response without a second sale. A manager
 can restore the records and prove they reconcile.
 
+The [v1.0.0-rc.1 public preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/)
+is available now. Its walkthrough, restart, monitoring and clean-checkout
+rehearsals are recorded in the [preview evidence](results/v1-preview/README.md).
+
 ## Market decisions
 
 Current Indian POS product documentation emphasizes rapid counter billing,

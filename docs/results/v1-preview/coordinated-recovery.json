@@ -1,0 +1,377 @@
+{
+  "passed": true,
+  "recoveryTargetMs": 900000,
+  "revision": "21eb85bd6942ffcb46d75325258d346ad9c748c7",
+  "runnerSha256": "720861d4544cbcbe1eac5fa350510ab57734496be93045a262a78aab7f1e34f0",
+  "node": "v22.14.0",
+  "postgres": "17.12",
+  "os": "win32 10.0.26300",
+  "seedInput": {
+    "stores": [
+      "default",
+      "comparison"
+    ],
+    "lastHistoryDate": "2026-12-25",
+    "historyDays": 90,
+    "products": 100,
+    "customers": 100,
+    "orders": 1000
+  },
+  "seedSha256": [
+    "0fc521dc4e937acfba8e665d7c7259c58c41a34b1993b4c64a69c0e2e07cef07",
+    "4b090fccc44081f18a804725f249140b18b56ffdea57c373054937c46b78243d"
+  ],
+  "lastAcknowledgedWrite": "2027-01-01T17:45:38.126Z",
+  "faultDetected": "2027-01-01T17:45:38.185Z",
+  "backupCutoff": "2027-01-01T17:45:38.192Z",
+  "backupCompleted": "2027-01-01T17:45:39.347Z",
+  "sourceWriteFenceVerified": true,
+  "raceStatuses": [
+    201,
+    409
+  ],
+  "referenceInvoiceOrderId": 2001,
+  "referenceInvoiceTotalPaise": 10500,
+  "referenceInvoiceGstPaise": 500,
+  "referenceSettlementPaise": 5005,
+  "gstPercentBefore": 5,
+  "gstPercentAfter": 12,
+  "backupStores": [
+    {
+      "id": "default",
+      "counts": {
+        "products": 100,
+        "customers": 100,
+        "orders": 1001,
+        "settlements": 251,
+        "auditLog": 4
+      },
+      "stockTotals": {
+        "onHand": 8899,
+        "held": 200,
+        "sellable": 8699
+      },
+      "khataBalancePaise": 4004245,
+      "journalEntries": 852,
+      "stockMovements": 1102,
+      "operationKeys": 3,
+      "referenceStock": [
+        {
+          "id": 1,
+          "onHand": 2,
+          "held": 2,
+          "sellable": 0
+        },
+        {
+          "id": 2,
+          "onHand": 86,
+          "held": 2,
+          "sellable": 84
+        }
+      ],
+      "referenceAccount": {
+        "id": 1,
+        "balancePaise": 5495
+      },
+      "pairedMovements": [
+        {
+          "held": 0,
+          "kind": "stock_transfer",
+          "onHand": -3,
+          "entityId": 2,
+          "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+        }
+      ],
+      "backupSha256": "51611addf959c617d5a0c0dbf344f4e9da75f9a0558eee29a7c3eb474d752af7",
+      "reconciliationSha256": "91792133c38fbf3c4818d8c2f78a53d21645ca15d91237eca0acfef06bbd5831",
+      "invoiceSha256": "63d5bddd56143e436d98cf3bae4eafb47b9625da53cfe6ce4d3021864d3aed2b"
+    },
+    {
+      "id": "comparison",
+      "counts": {
+        "products": 100,
+        "customers": 100,
+        "orders": 1000,
+        "settlements": 250,
+        "auditLog": 1
+      },
+      "stockTotals": {
+        "onHand": 8906,
+        "held": 200,
+        "sellable": 8706
+      },
+      "khataBalancePaise": 3998750,
+      "journalEntries": 850,
+      "stockMovements": 1101,
+      "operationKeys": 0,
+      "referenceStock": [
+        {
+          "id": 1,
+          "onHand": 3,
+          "held": 2,
+          "sellable": 1
+        },
+        {
+          "id": 2,
+          "onHand": 92,
+          "held": 2,
+          "sellable": 90
+        }
+      ],
+      "referenceAccount": {
+        "id": 1,
+        "balancePaise": 0
+      },
+      "pairedMovements": [
+        {
+          "held": 0,
+          "kind": "stock_transfer",
+          "onHand": 3,
+          "entityId": 2,
+          "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+        }
+      ],
+      "backupSha256": "13220e1937595e01b1fdebca77288c8923e4191b3ea6b6ce9e94cff597d65303",
+      "reconciliationSha256": "77ba49b8bb31c0b1535dc2baaa306e279cede647aa2453475a16c004a88aa074",
+      "invoiceSha256": "659084a6b23f338c8ce63f143c0231d354d6be974d3ddc9780d89bb516ff9f26"
+    }
+  ],
+  "runs": [
+    {
+      "number": 1,
+      "passed": true,
+      "started": "2027-01-01T17:45:39.514Z",
+      "ready": "2027-01-01T17:45:42.237Z",
+      "reconciled": "2027-01-01T17:45:43.559Z",
+      "durationMs": 4046,
+      "replayStatuses": {
+        "recovery-transfer": 201,
+        "recovery-sale-till-a": 201,
+        "recovery-settlement": 201
+      },
+      "replaysChangedNoRecords": true,
+      "identicalHttpInvoiceSha256": [
+        "4aa4dc028b0be32e2e58fdc47e8510de0fdd727bb188083b2fd9dbfac866ce75",
+        "ab224b9d8890945ced64ae0e8b762b84d59a1c6869d2ebe03c9ebb4f8e54a1a6"
+      ],
+      "stores": [
+        {
+          "id": "default",
+          "counts": {
+            "products": 100,
+            "customers": 100,
+            "orders": 1001,
+            "settlements": 251,
+            "auditLog": 4
+          },
+          "stockTotals": {
+            "onHand": 8899,
+            "held": 200,
+            "sellable": 8699
+          },
+          "khataBalancePaise": 4004245,
+          "journalEntries": 852,
+          "stockMovements": 1102,
+          "operationKeys": 3,
+          "referenceStock": [
+            {
+              "id": 1,
+              "onHand": 2,
+              "held": 2,
+              "sellable": 0
+            },
+            {
+              "id": 2,
+              "onHand": 86,
+              "held": 2,
+              "sellable": 84
+            }
+          ],
+          "referenceAccount": {
+            "id": 1,
+            "balancePaise": 5495
+          },
+          "pairedMovements": [
+            {
+              "held": 0,
+              "kind": "stock_transfer",
+              "onHand": -3,
+              "entityId": 2,
+              "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+            }
+          ],
+          "backupSha256": "51611addf959c617d5a0c0dbf344f4e9da75f9a0558eee29a7c3eb474d752af7",
+          "reconciliationSha256": "91792133c38fbf3c4818d8c2f78a53d21645ca15d91237eca0acfef06bbd5831",
+          "invoiceSha256": "63d5bddd56143e436d98cf3bae4eafb47b9625da53cfe6ce4d3021864d3aed2b"
+        },
+        {
+          "id": "comparison",
+          "counts": {
+            "products": 100,
+            "customers": 100,
+            "orders": 1000,
+            "settlements": 250,
+            "auditLog": 1
+          },
+          "stockTotals": {
+            "onHand": 8906,
+            "held": 200,
+            "sellable": 8706
+          },
+          "khataBalancePaise": 3998750,
+          "journalEntries": 850,
+          "stockMovements": 1101,
+          "operationKeys": 0,
+          "referenceStock": [
+            {
+              "id": 1,
+              "onHand": 3,
+              "held": 2,
+              "sellable": 1
+            },
+            {
+              "id": 2,
+              "onHand": 92,
+              "held": 2,
+              "sellable": 90
+            }
+          ],
+          "referenceAccount": {
+            "id": 1,
+            "balancePaise": 0
+          },
+          "pairedMovements": [
+            {
+              "held": 0,
+              "kind": "stock_transfer",
+              "onHand": 3,
+              "entityId": 2,
+              "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+            }
+          ],
+          "backupSha256": "13220e1937595e01b1fdebca77288c8923e4191b3ea6b6ce9e94cff597d65303",
+          "reconciliationSha256": "77ba49b8bb31c0b1535dc2baaa306e279cede647aa2453475a16c004a88aa074",
+          "invoiceSha256": "659084a6b23f338c8ce63f143c0231d354d6be974d3ddc9780d89bb516ff9f26"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "passed": true,
+      "started": "2027-01-01T17:45:43.696Z",
+      "ready": "2027-01-01T17:45:46.144Z",
+      "reconciled": "2027-01-01T17:45:47.439Z",
+      "durationMs": 3743,
+      "replayStatuses": {
+        "recovery-transfer": 201,
+        "recovery-sale-till-a": 201,
+        "recovery-settlement": 201
+      },
+      "replaysChangedNoRecords": true,
+      "identicalHttpInvoiceSha256": [
+        "4aa4dc028b0be32e2e58fdc47e8510de0fdd727bb188083b2fd9dbfac866ce75",
+        "ab224b9d8890945ced64ae0e8b762b84d59a1c6869d2ebe03c9ebb4f8e54a1a6"
+      ],
+      "stores": [
+        {
+          "id": "default",
+          "counts": {
+            "products": 100,
+            "customers": 100,
+            "orders": 1001,
+            "settlements": 251,
+            "auditLog": 4
+          },
+          "stockTotals": {
+            "onHand": 8899,
+            "held": 200,
+            "sellable": 8699
+          },
+          "khataBalancePaise": 4004245,
+          "journalEntries": 852,
+          "stockMovements": 1102,
+          "operationKeys": 3,
+          "referenceStock": [
+            {
+              "id": 1,
+              "onHand": 2,
+              "held": 2,
+              "sellable": 0
+            },
+            {
+              "id": 2,
+              "onHand": 86,
+              "held": 2,
+              "sellable": 84
+            }
+          ],
+          "referenceAccount": {
+            "id": 1,
+            "balancePaise": 5495
+          },
+          "pairedMovements": [
+            {
+              "held": 0,
+              "kind": "stock_transfer",
+              "onHand": -3,
+              "entityId": 2,
+              "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+            }
+          ],
+          "backupSha256": "51611addf959c617d5a0c0dbf344f4e9da75f9a0558eee29a7c3eb474d752af7",
+          "reconciliationSha256": "91792133c38fbf3c4818d8c2f78a53d21645ca15d91237eca0acfef06bbd5831",
+          "invoiceSha256": "63d5bddd56143e436d98cf3bae4eafb47b9625da53cfe6ce4d3021864d3aed2b"
+        },
+        {
+          "id": "comparison",
+          "counts": {
+            "products": 100,
+            "customers": 100,
+            "orders": 1000,
+            "settlements": 250,
+            "auditLog": 1
+          },
+          "stockTotals": {
+            "onHand": 8906,
+            "held": 200,
+            "sellable": 8706
+          },
+          "khataBalancePaise": 3998750,
+          "journalEntries": 850,
+          "stockMovements": 1101,
+          "operationKeys": 0,
+          "referenceStock": [
+            {
+              "id": 1,
+              "onHand": 3,
+              "held": 2,
+              "sellable": 1
+            },
+            {
+              "id": 2,
+              "onHand": 92,
+              "held": 2,
+              "sellable": 90
+            }
+          ],
+          "referenceAccount": {
+            "id": 1,
+            "balancePaise": 0
+          },
+          "pairedMovements": [
+            {
+              "held": 0,
+              "kind": "stock_transfer",
+              "onHand": 3,
+              "entityId": 2,
+              "referenceId": "91bd3691-207a-4b3c-80db-4ec439e08fd5"
+            }
+          ],
+          "backupSha256": "13220e1937595e01b1fdebca77288c8923e4191b3ea6b6ce9e94cff597d65303",
+          "reconciliationSha256": "77ba49b8bb31c0b1535dc2baaa306e279cede647aa2453475a16c004a88aa074",
+          "invoiceSha256": "659084a6b23f338c8ce63f143c0231d354d6be974d3ddc9780d89bb516ff9f26"
+        }
+      ]
+    }
+  ]
+}

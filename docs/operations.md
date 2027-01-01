@@ -9,6 +9,17 @@
 | Authenticated register | Run one instance on loopback with PostgreSQL 17 and configured staff accounts | Use a disposable database until the [live-shop pilot gate](v1-release.md#live-shop-pilot-gate) is signed off. Export and reconciliation output contain store records. |
 | Payment rehearsal | Use the isolated Test Mode receiver | Keep the provider sandbox separate from the register and public demo. [Sandbox guide](sandbox-payments.md) |
 
+```mermaid
+flowchart LR
+  Visitor[Public browser] --> Gateway[HTTPS demo API]
+  Gateway --> Demo[Synthetic register Lambda]
+  Demo --> Sessions[(Demo session table)]
+  Staff[Staff browser] --> Register[Loopback register]
+  Register --> Ledger[(PostgreSQL store records)]
+  Sandbox[Test Mode webhook] --> Receiver[Isolated receiver]
+  Receiver --> TestRecords[(Test payment records)]
+```
+
 ## Deploy and verify
 
 The release maintainer packages the exact Git revision, checks the
@@ -35,6 +46,14 @@ sanitized checks. Inspect a synthetic webhook log sample before signing
 off on redaction. Restrict access to backup files and never copy store
 snapshots, tokens or payment payloads into release artifacts.
 
+The preview server-error alarm evaluates one-minute HTTP 5xx counts.
+Rehearse it on the isolated preview before presenting that deployment.
+Record the healthy build, temporarily point only the preview function's
+readiness path at an unavailable synthetic table, and make a single
+`/healthz` check. Restore the known template and the original table
+configuration immediately. Verify the revision and HTTP 200, then record
+the alarm's `OK → ALARM → OK` history. [Preview evidence](results/v1-preview/README.md#restart-and-monitoring)
+
 ## Recover and reopen
 
 1. Stop writes when the data or deployment is in doubt. Record the last
@@ -45,6 +64,10 @@ snapshots, tokens or payment payloads into release artifacts.
    table attached. Replay the original checkout and settlement keys and
    compare their receipts, stock and Khata. The [rollback rehearsal](results/v0.9-deployment-rollback.md)
    demonstrates recovery through an immutable Lambda version.
+   For the v1 rollback drill, build with
+   `scripts/build-v09-rollback.ps1 -OutputDirectory node_modules/.v1-rollback -PreviousRevision v0.9.0`
+   and the candidate checked out. The rollback runner compares the
+   deployed code digests and submitted receipts.
 3. For store data recovery, follow the [PostgreSQL restore runbook](postgresql.md#history-and-recovery).
    Use one coordinated set for both ends of a transfer. Compare counts,
    physical and held stock, balances, invoices and retry keys before

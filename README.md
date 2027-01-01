@@ -17,9 +17,9 @@ and [reorder suggestions](#reorder-suggestions-api) help with stock planning.
 v0.7 added store-scoped PostgreSQL records, stock transfers and a checkout queue
 for signed-in tills that lose their connection. [Store setup and offline checkout](docs/postgresql.md#store-isolation-and-transfers)
 
-[Public demo](docs/public-demo.md) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [v0.9 verification evidence](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) · [v1.0 release plan](docs/v1-release.md)
+[Open the v1.0 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/) · [Run locally](#run-the-isolated-demo) · [Walk through a sale](#walk-through-a-khata-sale) · [v0.9 verification evidence](https://github.com/sunny-stare/KhataStock/releases/tag/v0.9.0) · [v1.0 release plan](docs/v1-release.md)
 
-![KhataStock checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/demo-checkout.png)
+![KhataStock v1 checkout with one Demo rice bag on Khata, ₹5 GST and ₹105 payable](docs/images/v1-preview-checkout.png)
 
 *The demo checkout previews a ₹105 bill for the last sellable bag of rice.
 Two other bags are held for wholesale quotes.*
@@ -67,11 +67,11 @@ to reset the fixture. No secrets or inherited records are needed.
    negative ₹50.05 balance represents customer credit. Cancellation
    reverses the sale while retaining the recorded settlement.
 
-![Invoice 1001 for Demo Retail showing 5% line GST and a ₹105 total](docs/images/demo-invoice.png)
+![Preview invoice 1001 for Demo Retail showing 5% line GST and a ₹105 total](docs/images/v1-preview-invoice.jpg)
 
 *Order History reprints invoice 1001 with its saved line GST and billed total.*
 
-![Demo Retail settlement receipt for ₹50.05 cash and a remaining ₹54.95 balance](docs/images/demo-settlement.png)
+![Demo Retail settlement receipt for ₹50.05 and a remaining ₹54.95 balance](docs/images/v1-preview-khata.jpg)
 
 *The cash settlement leaves ₹54.95 due before cancellation.*
 

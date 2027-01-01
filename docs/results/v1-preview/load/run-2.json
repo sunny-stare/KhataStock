@@ -1,0 +1,1717 @@
+{
+  "run": 2,
+  "passed": true,
+  "revision": "21eb85bd6942ffcb46d75325258d346ad9c748c7",
+  "runnerSha256": "35eff87476cae6714dcca423b0456421372fd79d1aacf2c835147fcdbba7574d",
+  "generatorSha256": "7c5a0075877db96df9ba7a3eaa7425125aa8d707327f1b39a9a09d19a6c9a7f4",
+  "node": "v22.14.0",
+  "postgres": "17.12",
+  "os": "win32 10.0.26300",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 7 6800H with Radeon Graphics         ",
+  "logicalCpus": 16,
+  "memoryBytes": 16312709120,
+  "topology": "Loopback client and one Express instance in one Node process; one local PostgreSQL server",
+  "settings": {
+    "runs": 3,
+    "seconds": 180,
+    "warmupSeconds": 30,
+    "rate": 15,
+    "timeoutMs": 5000
+  },
+  "seedInput": {
+    "stores": [
+      "default",
+      "comparison"
+    ],
+    "lastHistoryDate": "2026-12-25",
+    "historyDays": 90,
+    "products": 100,
+    "customers": 100,
+    "orders": 1000
+  },
+  "seedSha256": [
+    "0fc521dc4e937acfba8e665d7c7259c58c41a34b1993b4c64a69c0e2e07cef07",
+    "4b090fccc44081f18a804725f249140b18b56ffdea57c373054937c46b78243d"
+  ],
+  "started": "2027-01-01T17:50:08.032Z",
+  "finished": "2027-01-01T17:53:08.074Z",
+  "warmup": {
+    "count": 450,
+    "p50Ms": 18.02,
+    "p95Ms": 23.05,
+    "p99Ms": 26.54,
+    "unexpectedStatuses": 0,
+    "serverErrors": 0,
+    "requestErrors": 0,
+    "timeouts": 0,
+    "dropped": 0
+  },
+  "reads": {
+    "count": 2160,
+    "p50Ms": 22.76,
+    "p95Ms": 45.98,
+    "p99Ms": 52.81,
+    "unexpectedStatuses": 0,
+    "serverErrors": 0,
+    "requestErrors": 0,
+    "timeouts": 0,
+    "dropped": 0
+  },
+  "writes": {
+    "count": 540,
+    "p50Ms": 58.16,
+    "p95Ms": 130.91,
+    "p99Ms": 146.19,
+    "unexpectedStatuses": 0,
+    "serverErrors": 0,
+    "requestErrors": 0,
+    "timeouts": 0,
+    "dropped": 0
+  },
+  "reconciliation": {
+    "passed": true,
+    "failures": [],
+    "orders": {
+      "before": 1000,
+      "after": 1108,
+      "acknowledged": 108
+    },
+    "settlements": {
+      "before": 250,
+      "after": 358,
+      "acknowledged": 108
+    },
+    "dispatched": 108,
+    "stock": [
+      {
+        "id": 1,
+        "openingOnHand": 3,
+        "expectedOnHand": 3,
+        "onHand": 3,
+        "held": 2,
+        "sellable": 1
+      },
+      {
+        "id": 2,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 3,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 4,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 5,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 6,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 7,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 8,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 9,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 10,
+        "openingOnHand": 89,
+        "expectedOnHand": 87,
+        "onHand": 87,
+        "held": 2,
+        "sellable": 85
+      },
+      {
+        "id": 11,
+        "openingOnHand": 89,
+        "expectedOnHand": 88,
+        "onHand": 88,
+        "held": 2,
+        "sellable": 86
+      },
+      {
+        "id": 12,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 13,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 14,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 15,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 16,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 17,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 18,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 19,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 20,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 21,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 22,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 23,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 24,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 25,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 26,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 27,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 28,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 29,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 30,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 31,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 32,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 33,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 34,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 35,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 36,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 37,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 38,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 39,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 40,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 41,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 42,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 43,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 44,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 45,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 46,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 47,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 48,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 49,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 50,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 51,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 52,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 53,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 54,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 55,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 56,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 57,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 58,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 59,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 60,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 61,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 62,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 63,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 64,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 65,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 66,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 67,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 68,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 69,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 70,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 71,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 72,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 73,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 74,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 75,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 76,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 77,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 78,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 79,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 80,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 81,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 82,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 83,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 84,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 85,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 86,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 87,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 88,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 89,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 90,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 91,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 92,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 93,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 94,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 95,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 96,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 97,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 98,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 99,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      },
+      {
+        "id": 100,
+        "openingOnHand": 90,
+        "expectedOnHand": 89,
+        "onHand": 89,
+        "held": 2,
+        "sellable": 87
+      }
+    ],
+    "khata": [
+      {
+        "id": 1,
+        "priorBalancePaise": 0,
+        "expectedBalancePaise": 0,
+        "balancePaise": 0,
+        "billedPaise": 0,
+        "settledPaise": 0
+      },
+      {
+        "id": 2,
+        "priorBalancePaise": 47985,
+        "expectedBalancePaise": 58975,
+        "balancePaise": 58975,
+        "billedPaise": 84000,
+        "settledPaise": 25025
+      },
+      {
+        "id": 3,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 48475,
+        "balancePaise": 48475,
+        "billedPaise": 73500,
+        "settledPaise": 25025
+      },
+      {
+        "id": 4,
+        "priorBalancePaise": 47985,
+        "expectedBalancePaise": 58975,
+        "balancePaise": 58975,
+        "billedPaise": 84000,
+        "settledPaise": 25025
+      },
+      {
+        "id": 5,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 53480,
+        "balancePaise": 53480,
+        "billedPaise": 73500,
+        "settledPaise": 20020
+      },
+      {
+        "id": 6,
+        "priorBalancePaise": 47985,
+        "expectedBalancePaise": 58975,
+        "balancePaise": 58975,
+        "billedPaise": 84000,
+        "settledPaise": 25025
+      },
+      {
+        "id": 7,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 48475,
+        "balancePaise": 48475,
+        "billedPaise": 73500,
+        "settledPaise": 25025
+      },
+      {
+        "id": 8,
+        "priorBalancePaise": 47985,
+        "expectedBalancePaise": 58975,
+        "balancePaise": 58975,
+        "billedPaise": 84000,
+        "settledPaise": 25025
+      },
+      {
+        "id": 9,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 53480,
+        "balancePaise": 53480,
+        "billedPaise": 73500,
+        "settledPaise": 20020
+      },
+      {
+        "id": 10,
+        "priorBalancePaise": 47985,
+        "expectedBalancePaise": 58975,
+        "balancePaise": 58975,
+        "billedPaise": 84000,
+        "settledPaise": 25025
+      },
+      {
+        "id": 11,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 12,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 13,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 14,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 15,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 16,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 17,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 18,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 19,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 20,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 21,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 22,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 23,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 24,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 25,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 26,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 27,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 28,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 29,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 30,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 31,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 32,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 33,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 34,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 35,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 36,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 37,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 38,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 39,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 40,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 41,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 42,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 43,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 44,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 45,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 46,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 47,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 48,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 49,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 50,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 51,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 52,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 53,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 54,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 55,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 56,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 57,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 58,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 59,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 60,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 61,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 62,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 63,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 64,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 65,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 66,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 67,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 68,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 69,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 70,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 71,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 72,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 73,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 74,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 75,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 76,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 77,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 78,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 79,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 80,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 81,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 82,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 83,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 84,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 85,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 86,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 87,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 88,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 89,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 90,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 91,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 92,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 93,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 94,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 95,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 96,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 97,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      },
+      {
+        "id": 98,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 99,
+        "priorBalancePaise": 37485,
+        "expectedBalancePaise": 42980,
+        "balancePaise": 42980,
+        "billedPaise": 63000,
+        "settledPaise": 20020
+      },
+      {
+        "id": 100,
+        "priorBalancePaise": 42490,
+        "expectedBalancePaise": 47985,
+        "balancePaise": 47985,
+        "billedPaise": 63000,
+        "settledPaise": 15015
+      }
+    ],
+    "history": {
+      "journalEntries": 1066,
+      "stockMovements": 1208,
+      "operationKeys": 216
+    },
+    "comparisonStoreUnchanged": true
+  },
+  "reference": {
+    "passed": true,
+    "raceStatuses": [
+      409,
+      201
+    ],
+    "checkoutReplay": 201,
+    "settlementReplay": 201,
+    "stock": {
+      "id": 1,
+      "onHand": 2,
+      "held": 2,
+      "sellable": 0
+    },
+    "totalPaise": 10500,
+    "gstPaise": 500,
+    "balancePaise": 5495,
+    "reprintIdentical": true,
+    "invoiceSha256": "86106af3669d0449eb29f5f1d206aedb88b760f4ffa0756d66653962a02299b2"
+  }
+}

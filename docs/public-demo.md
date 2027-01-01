@@ -1,6 +1,8 @@
 # Always-on synthetic register
 
-Open the [v0.6 public register](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/).
+Open the [v1.0.0-rc.1 preview](https://k4v4es2ib2.execute-api.ap-south-1.amazonaws.com/).
+The [v0.6 public register](https://f21eg6js3g.execute-api.ap-south-1.amazonaws.com/)
+is available for the historical walkthrough.
 Each new cookie session starts with the synthetic fixture. A private browser
 window lets you try the sale again. Use fictional entries in this public demo.
 
@@ -36,7 +38,13 @@ a Lambda restart. The session table and API URL persist across the update.
 The stack exposes the server-error alarm and retains register logs for
 seven days.
 
-## Release evidence
+## Preview evidence
+
+The [v1 preview report](results/v1-preview/README.md) records the deployed
+revision, browser walkthrough, session-isolation checks, controlled
+readiness failure, restart and CloudWatch alarm transitions.
+
+## v0.6 release evidence
 
 On 22 December 2026 the register served the full reference workflow before
 and after a Lambda deployment restart at the same HTTPS URL. Each run used

@@ -1,0 +1,507 @@
+{
+  "build": {
+    "version": "1.0.0-rc.1",
+    "revision": "f9286e040554c17ce0be42099e8d53b0fe36ac73"
+  },
+  "freshSessionVerified": true,
+  "started": "2027-01-01T17:58:07.425Z",
+  "finished": "2027-01-01T17:58:17.066Z",
+  "client": "win32 10.0.26300 Node v22.14.0",
+  "environment": "AWS Mumbai HTTP API, Lambda Node 22, DynamoDB isolated cookie sessions",
+  "scenario": {
+    "saleId": 1001,
+    "totalPaise": 10500,
+    "gstPaise": 500,
+    "settledBalancePaise": 5495,
+    "finalStock": [
+      3,
+      2,
+      1
+    ],
+    "finalBalancePaise": -5005,
+    "invoiceSha256": "2fda5ab14140c016dadd40bc7ba94026e28fc3fb793b41b827e8fc4718328265",
+    "invoiceIdentical": true
+  },
+  "workflow": {
+    "requests": 23,
+    "statuses": {
+      "200": 16,
+      "201": 4,
+      "403": 1,
+      "409": 2
+    },
+    "p50Ms": 141.66,
+    "p95Ms": 1401.91,
+    "maxMs": 1648.39,
+    "unexpectedErrors": 0,
+    "serverErrors": 0
+  },
+  "readWorkload": {
+    "requests": 40,
+    "statuses": {
+      "200": 40
+    },
+    "p50Ms": 70,
+    "p95Ms": 231.12,
+    "maxMs": 1671.19,
+    "unexpectedErrors": 0,
+    "serverErrors": 0
+  },
+  "overall": {
+    "requests": 63,
+    "statuses": {
+      "200": 56,
+      "201": 4,
+      "403": 1,
+      "409": 2
+    },
+    "p50Ms": 88.88,
+    "p95Ms": 1401.91,
+    "maxMs": 1671.19,
+    "unexpectedErrors": 0,
+    "serverErrors": 0
+  },
+  "samples": [
+    {
+      "name": "register HTML",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 1648.39
+    },
+    {
+      "name": "database health",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 440.78
+    },
+    {
+      "name": "public export denied",
+      "method": "GET",
+      "status": 403,
+      "expected": 403,
+      "ms": 159.37
+    },
+    {
+      "name": "register JavaScript",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 237.24
+    },
+    {
+      "name": "register CSS",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 108.56
+    },
+    {
+      "name": "stock before sale",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 1401.91
+    },
+    {
+      "name": "Khata before sale",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 86.84
+    },
+    {
+      "name": "invoice preview",
+      "method": "POST",
+      "status": 200,
+      "expected": 200,
+      "ms": 391.57
+    },
+    {
+      "name": "checkout",
+      "method": "POST",
+      "status": 201,
+      "expected": 201,
+      "ms": 345.47
+    },
+    {
+      "name": "checkout retry",
+      "method": "POST",
+      "status": 201,
+      "expected": 201,
+      "ms": 390.11
+    },
+    {
+      "name": "dispatch",
+      "method": "POST",
+      "status": 200,
+      "expected": 200,
+      "ms": 245.1
+    },
+    {
+      "name": "repeat dispatch conflict",
+      "method": "POST",
+      "status": 409,
+      "expected": 409,
+      "ms": 139.07
+    },
+    {
+      "name": "oversell conflict",
+      "method": "POST",
+      "status": 409,
+      "expected": 409,
+      "ms": 181.11
+    },
+    {
+      "name": "stock after checkout",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 141.66
+    },
+    {
+      "name": "Khata after checkout",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 111.61
+    },
+    {
+      "name": "original invoice",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 86.91
+    },
+    {
+      "name": "partial settlement",
+      "method": "POST",
+      "status": 201,
+      "expected": 201,
+      "ms": 332.65
+    },
+    {
+      "name": "settlement retry",
+      "method": "POST",
+      "status": 201,
+      "expected": 201,
+      "ms": 125.78
+    },
+    {
+      "name": "Khata after settlement",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 63.02
+    },
+    {
+      "name": "invoice reprint",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 52.18
+    },
+    {
+      "name": "cancel checkout",
+      "method": "POST",
+      "status": 200,
+      "expected": 200,
+      "ms": 124.99
+    },
+    {
+      "name": "stock after cancellation",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 67.96
+    },
+    {
+      "name": "Khata after cancellation",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 73.36
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 61.72
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 125.46
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 78.26
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 186.75
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 231.12
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 130.66
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 57.9
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 74.71
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 119.98
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 53.67
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 74.69
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 49.71
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 59.26
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 124.83
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 53.91
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 62.19
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 88.88
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 52.61
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 81.74
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 57.4
+    },
+    {
+      "name": "read workload 2",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 62.93
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 58.35
+    },
+    {
+      "name": "read workload 4",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 53.89
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 1573.45
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 1671.19
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 99.77
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 103.7
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 117.66
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 104.38
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 52.05
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 45.87
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 61.41
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 113.14
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 40.59
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 71.7
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 57.36
+    },
+    {
+      "name": "read workload 1",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 60.21
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 119.41
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 70
+    },
+    {
+      "name": "read workload 3",
+      "method": "GET",
+      "status": 200,
+      "expected": 200,
+      "ms": 58.01
+    }
+  ]
+}
