@@ -5,6 +5,7 @@ const { once } = require('node:events');
 const { mkdtemp, readFile, rmdir, unlink, writeFile } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
 const { promisify } = require('node:util');
 const config = require('../config');
 const history = require('../lib/history');
@@ -19,6 +20,8 @@ const exec = promisify(execFile);
 const [sourceStore, destinationStore] = input.stores;
 const repoRoot = path.join(__dirname, '..');
 const recoveryTargetMs = 15 * 60_000;
+const unexpectedRecoveryTargetMs = 30 * 60_000;
+const lossWindowTargetMs = 5 * 60_000;
 const now = () => new Date().toISOString();
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const checkout = { items: [{ id: 1, qty: 1 }], customerId: 1, paymentMode: 'khata', status: 'pending' };
@@ -159,7 +162,7 @@ function summarizeStore(snapshot, report, backupSha256, transferId) {
   };
 }
 
-async function capture(admin, adminUrl, seeds, temporary) {
+async function capture(admin, adminUrl, seeds, temporary, unexpectedLoss) {
   return withDatabase(admin, adminUrl, async (url, repository, name) => {
     await databaseCommand(url, sourceStore, 'migrate');
     for (const [index, store] of input.stores.entries()) {
@@ -198,8 +201,52 @@ async function capture(admin, adminUrl, seeds, temporary) {
     assert.deepEqual([destination.counts.orders, destination.counts.settlements, destination.operationKeys], [1000, 250, 0]);
     assert.equal(source.stockTotals.onHand + destination.stockTotals.onHand,
       seeds.flatMap(seed => seed.products).reduce((sum, row) => sum + row.stock, 0) - 1);
-    return { scenario, stores, backupCutoff, backupCompleted: now() };
+    const backupCompleted = now();
+    let loss;
+    if (unexpectedLoss) {
+      await admin.query('ALTER DATABASE ' + name + ' RESET default_transaction_read_only');
+      await delay(3000);
+      const options = {
+        actor: 'manager', store: destinationStore, key: 'recovery-after-checkpoint',
+        body: { amount: '25.00', mode: 'cash' }
+      };
+      const route = '/api/customers/2/settle';
+      const receipt = await withRegister(repository, request => post(request, route, options));
+      const acknowledgedAt = now();
+      assert.equal(receipt.status, 201);
+      const current = await repository.forStore(destinationStore).read();
+      assert.ok(current.operations.some(operation => operation.key === options.key));
+      assert.equal(current.settlements.length, destination.counts.settlements + 1);
+      const faultDetected = now();
+      loss = { route, options, receipt, acknowledgedAt, faultDetected,
+        elapsedSinceCutoffMs: Date.parse(faultDetected) - Date.parse(backupCutoff) };
+      // withDatabase removes the disposable source. This scenario keeps only
+      // the earlier two-store backup and the acknowledged receipt.
+    }
+    return { scenario, stores, backupCutoff, backupCompleted, loss };
   });
+}
+
+async function reconcileAfterCutoff(request, repository, backup) {
+  const { route, options, receipt } = backup.loss;
+  const destination = repository.forStore(destinationStore);
+  const before = await destination.read();
+  assert.ok(!before.operations.some(operation => operation.key === options.key), 'post-checkpoint key was absent');
+  const { customerId, amount, id } = receipt.body.settlement;
+  assert.ok(!before.settlements.some(entry => entry.id === id), 'post-checkpoint settlement was absent');
+  const restored = await post(request, route, options);
+  assert.equal(restored.status, 201);
+  assert.deepEqual([restored.body.settlement.customerId, restored.body.settlement.amount], [customerId, amount]);
+  const recovered = await destination.read();
+  assert.deepEqual(await post(request, route, options), restored);
+  assert.deepEqual(await destination.read(), recovered, 'reconciled receipt replay preserved the restored store');
+  assert.deepEqual(await repository.forStore(sourceStore).read(), backup.stores[0].snapshot);
+  assert.equal(recovered.settlements.length, before.settlements.length + 1);
+  assert.equal(recovered.operations.length, before.operations.length + 1);
+  const account = history.verify(recovered).accounts.find(row => row.id === customerId);
+  assert.equal(account.balancePaise, Math.round((before.customers.find(row => row.id === customerId).balance - amount) * 100));
+  return { missingAcknowledgedSettlements: 1, restoredSettlements: 1, replaysChangedNoRecords: true,
+    recoveredAmountPaise: Math.round(amount * 100), recoveredBalancePaise: account.balancePaise };
 }
 
 async function restore(admin, adminUrl, backup, number) {
@@ -238,16 +285,23 @@ async function restore(admin, adminUrl, backup, number) {
         assert.deepEqual(summary, store.summary, store.id + ' reconciliation and invoice digests');
         stores.push({ id: store.id, ...summary });
       }
+      const postCutoff = backup.loss && await reconcileAfterCutoff(request, repository, backup);
+      const reconciled = now();
       const durationMs = Math.round(performance.now() - clock);
-      return { number, passed: durationMs <= recoveryTargetMs, started, ready, reconciled: now(), durationMs,
-        replayStatuses, replaysChangedNoRecords: true, identicalHttpInvoiceSha256: reprints.map(sha256), stores };
+      const endToEndMs = backup.loss && Date.parse(reconciled) - Date.parse(backup.loss.faultDetected);
+      return { number, passed: backup.loss ? endToEndMs <= unexpectedRecoveryTargetMs : durationMs <= recoveryTargetMs,
+        started, ready, reconciled, durationMs, endToEndMs, postCutoff, replayStatuses,
+        replaysChangedNoRecords: true, identicalHttpInvoiceSha256: reprints.map(sha256), stores };
     });
   });
 }
 
 async function main() {
-  const [destination, ...extra] = process.argv.slice(2);
-  if (!destination || extra.length) throw new Error('Usage: node scripts/v09-register-recovery.js <new-report.json>');
+  const [destination, mode, ...extra] = process.argv.slice(2);
+  if (!destination || (mode !== undefined && mode !== '--unexpected-loss') || extra.length) {
+    throw new Error('Usage: node scripts/v09-register-recovery.js <new-report.json> [--unexpected-loss]');
+  }
+  const unexpectedLoss = mode === '--unexpected-loss';
   const adminUrl = process.env.KHATASTOCK_TEST_DATABASE_URL;
   if (!adminUrl || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(adminUrl).hostname)) {
     throw new Error('Set KHATASTOCK_TEST_DATABASE_URL to a disposable local PostgreSQL server');
@@ -259,10 +313,10 @@ async function main() {
     const { rows: [database] } = await admin.query('SHOW server_version');
     assert.match(database.server_version, /^17\./);
     const seeds = input.stores.map(makeSeed);
-    const backup = await capture(admin, adminUrl, seeds, temporary);
+    const backup = await capture(admin, adminUrl, seeds, temporary, unexpectedLoss);
     config.tax.hsnSlabs['1006'] = 12;
     const runs = [];
-    for (const number of [1, 2]) {
+    for (const number of unexpectedLoss ? [1] : [1, 2]) {
       try {
         runs.push(await restore(admin, adminUrl, backup, number));
       } catch (error) {
@@ -272,11 +326,14 @@ async function main() {
     }
     const { scenario } = backup;
     const report = {
-      passed: runs.every(run => run.passed), recoveryTargetMs,
+      passed: runs.every(run => run.passed) && (!backup.loss || backup.loss.elapsedSinceCutoffMs <= lossWindowTargetMs),
+      recoveryTargetMs: unexpectedLoss ? unexpectedRecoveryTargetMs : recoveryTargetMs,
+      ...(backup.loss && { lossWindowTargetMs, elapsedSinceCutoffMs: backup.loss.elapsedSinceCutoffMs }),
       revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: repoRoot }).trim(),
       runnerSha256: sha256(await readFile(__filename)), node: process.version, postgres: database.server_version,
       os: os.platform() + ' ' + os.release(), seedInput: input, seedSha256: seeds.map(checksum),
-      lastAcknowledgedWrite: scenario.lastAcknowledgedWrite, faultDetected: scenario.faultDetected,
+      lastAcknowledgedWrite: backup.loss?.acknowledgedAt ?? scenario.lastAcknowledgedWrite,
+      faultDetected: backup.loss?.faultDetected ?? scenario.faultDetected,
       backupCutoff: backup.backupCutoff, backupCompleted: backup.backupCompleted, sourceWriteFenceVerified: true,
       raceStatuses: scenario.raceStatuses, referenceInvoiceOrderId: scenario.id, referenceInvoiceTotalPaise: 10500,
       referenceInvoiceGstPaise: 500, referenceSettlementPaise: 5005,

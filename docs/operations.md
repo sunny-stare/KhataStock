@@ -54,6 +54,26 @@ snapshots, tokens or payment payloads into release artifacts.
    receipt with the operator. Record elapsed time to service readiness
    and the interval of committed writes that could not be recovered.
 
+### Rehearse loss after a checkpoint
+
+Set `KHATASTOCK_TEST_DATABASE_URL` to a disposable local PostgreSQL 17
+server that permits creating databases. Run from a clean checkout:
+
+```text
+node scripts/v09-register-recovery.js coordinated.json
+node scripts/v09-register-recovery.js unexpected.json --unexpected-loss
+```
+
+The unexpected-loss drill takes a coordinated two-store backup, resumes
+writes long enough to record a synthetic ₹25 settlement, then removes
+its own disposable source database. It restores the earlier checkpoint,
+checks that the later receipt is missing, and reconciles the settlement
+once with the original key. It measures the pre-fault data window and
+elapsed recovery time. GitHub Verification runs both drills and uploads
+only their sanitized reports. A shop needs a configured, independently
+stored backup or replay schedule to meet any data-loss target during
+actual operations.
+
 For a live pilot, the shop operator owns the backup schedule, credentials
 and reopening decision. The release maintainer owns the synthetic
 deployment, build evidence and rollback runbook. A live pilot needs
