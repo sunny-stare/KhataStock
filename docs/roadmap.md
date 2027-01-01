@@ -575,6 +575,13 @@ independently verifiable task is to map a fictional export from the selected
 shop's existing system and run it through a disposable import. The shop
 owner, accountant, export format, devices and rehearsal window remain open.
 
+**Product completion sequenced.** The [completion plan](product-completion.md)
+sets the supported merchant and deployment scope and the exits from repeatable
+onboarding through the production release. The next independently verifiable
+build task is a read-only CSV import preview for the opening catalog, stock
+and Khata, with reconciliation against an empty disposable PostgreSQL store.
+Shop acceptance remains the live pilot gate.
+
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
 milestone open, capture the failure and add a regression case before fixing
