@@ -38,9 +38,11 @@ after the cashier, accountant and cutover lead complete the relevant checks.
 1. Map a fictional sample before handling a real export. The native import
    accepts a KhataStock JSON snapshot into an empty store. If the source
    produces CSV, spreadsheets or another vendor format, document and test
-   that mapping first. Check duplicate SKUs and records, missing tax evidence,
-   unmatched payments, and whether imported balances already include historical
-   invoices and settlements. Record which fields stay in a read-only archive.
+   that mapping first. Use the [opening CSV preview](opening-import.md) for a
+   cutoff catalog, stock and Khata opening. Check duplicate SKUs and records,
+   missing tax evidence, unmatched payments, and whether imported balances
+   already include historical invoices and settlements. Record which fields
+   stay in a read-only archive.
 2. Compare the source to target by SKU, customer and invoice, then by
    aggregate counts and totals. Check physical, held and sellable units,
    billed and settled paise, opening balances, receivables and customer
@@ -70,7 +72,7 @@ after the cashier, accountant and cutover lead complete the relevant checks.
 | Before freeze | Approved rehearsal, tagged application, confirmed device scope, private backups and tested restore, baseline counts, last receipt IDs and decision deadline. | Owner, accountant, restore or fallback unavailable. |
 | Freeze and export | Close the tills, resolve offline queues and unconfirmed receipts, stop source writes, capture cutoff time and last acknowledged receipt, and take and hash the final export. Keep the source accessible for read-only verification. | Unresolved receipt or open source writer. |
 | Import and compare | Import to the prepared empty target. Compare the final source and target in private. Record comparison results, invoice sample status, stock and Khata totals, and whom each result was verified by. | Unexplained difference, missing required record, or decision deadline missed. |
-| Pre-open check | Start the authenticated loopback register. Verify sign-in, roles, catalog, ledger, and reprint an existing invoice. Any write test goes to the disposable rehearsal target. | Authentication, printing or signed-off scope fails. |
+| Pre-open check | Start the authenticated loopback register. Verify sign-in, roles, catalog and ledger. For a historical import, reprint an existing invoice. For an opening-only import, verify the archived invoice in the source and use the reference invoice from the disposable rehearsal for the print check. Any write test goes to the disposable rehearsal target. | Authentication, printing or signed-off scope fails. |
 | Open one till | Operator records go/no-go and opens one till. Record the first accepted sale, cash or UPI evidence as applicable, and the checkpoint containing it. At end of shift, compare till cash, confirmed UPI, order and settlement receipts, stock and Khata. | Unconfirmed acknowledgement, unexplained difference, or missed backup checkpoint. |
 
 ### Fallback before the first live target write

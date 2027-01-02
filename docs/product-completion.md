@@ -47,8 +47,9 @@ common export onboarding, actual devices and shift closeout remain to be proved.
 | 5. Production release and handoff | Freeze the supported configurations, package and upgrade path. Publish a synthetic demo, operator and accountant docs, device and capacity matrix, changes and limitations, and sanitized verification results. Stand up a support and incident path and agree who owns backups and escalation. Obtain independent sign-off on the exact candidate and run full main Verification. | The tested build, release and demo carry matching source evidence. An operator can onboard, close a shift, handle a failed payment or queued sale, and recover using the docs and their measured targets. Publish the approved tag only after all previous exits pass. |
 
 Stages 1–3 can progress with synthetic inputs. Device, source-system, tax
-and cutover decisions become shop approvals during the live pilot. The next
-build change is the Stage 1 import preview, with a neutral CSV contract. Start with opening balances and stock.
+and cutover decisions become shop approvals during the live pilot. The
+[Stage 1 CSV preview](opening-import.md) covers opening balances and stock.
+See the [build handoff](roadmap.md#build-handoff) for the synthetic evidence.
 Add a vendor adapter after obtaining a representative fictional export or
 the vendor's format specification.
 

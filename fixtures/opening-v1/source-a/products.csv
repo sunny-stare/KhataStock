@@ -1,0 +1,3 @@
+product_id,sku,name,category,unit,hsn,price_inr,reorder_level
+10,RICE-01,"Pilot rice, 1 kg",Staples,bag,1006,100.00,2
+20,TEA-02,"Pilot ""Leaf"" tea",Beverages,pack,0902,45.05,10

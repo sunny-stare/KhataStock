@@ -582,6 +582,32 @@ build task is a read-only CSV import preview for the opening catalog, stock
 and Khata, with reconciliation against an empty disposable PostgreSQL store.
 Shop acceptance remains the live pilot gate.
 
+**Stage 1 opening preview verified locally.** On the working tree based on
+`cce0cfb`, the [versioned CSV templates and preview](opening-import.md)
+report file and line errors, stock and integer-paise totals, and produce a
+deterministic proposed snapshot. Invalid inputs withhold snapshot output.
+The first PostgreSQL run exposed an incorrect sign-in URL in the rehearsal
+test. After using the register's session route, a fresh Windows run with
+Node 22.14.0, npm 10.9.2 and UTF-8 PostgreSQL 17.12 passed the locked install
+and all 47 tests with zero skips. No persistent application JSON was written.
+
+Both fictional inputs imported through `db:import` into fresh stores in a
+disposable database. Both product records, both account records, and every
+opening movement and journal entry reconciled. Each store opened with 15 physical,
+2 held and 13 sellable units, ₹125.25 due, ₹50.05 in customer credit and ₹75.20
+net due. Reimport into each initialized store was rejected without changes.
+An authenticated ₹105 Khata sale issued an invoice, used the last sellable
+rice bag and raised the first account to ₹230.25 due on both stores. The CSV
+source bytes stayed identical. Exact-tree GitHub Verification remains open.
+
+The next independently verifiable build step is the Stage 2 shift closeout
+report for one till. Start with a fictional shift and reconcile expected
+cash, counted cash, Khata receipts and manual UPI against external payment
+evidence. Include a return and an interrupted checkout receipt. A vendor
+adapter awaits a representative fictional source or format specification.
+Real source mapping, devices, accountant sign-off and the shop operator's
+cutover decision remain with the live pilot.
+
 **How to resume** — For each change, record its revision or PR, checks run,
 results, open risks and the next task here. If a check fails, keep the
 milestone open, capture the failure and add a regression case before fixing

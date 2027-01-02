@@ -25,6 +25,9 @@ unset or empty URL, it uses the local JSON file. `npm run demo` always uses
 the in-memory fixture. The CLI import summary contains account balances and
 invoice amounts. Keep real import output private.
 
+For an opening-only catalog, stock and Khata import from CSV, generate and
+review the JSON snapshot with the [opening CSV preview](opening-import.md).
+
 ## Repository contract
 
 `read()` returns a consistent snapshot in the existing domain shape.

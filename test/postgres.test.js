@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { createHash, randomBytes } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { once } = require('node:events');
-const { mkdtemp, readFile, rm } = require('node:fs/promises');
+const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
@@ -18,6 +18,7 @@ const createRepository = require('../lib/postgres/repository');
 const migrate = require('../lib/postgres/migrate');
 const { convert, reconcile } = require('../lib/postgres/snapshot');
 const history = require('../lib/history');
+const { files: openingFiles } = require('../lib/opening-preview');
 const fixture = require('../fixtures/demo.json');
 
 const adminUrl = process.env.KHATASTOCK_TEST_DATABASE_URL;
@@ -550,5 +551,68 @@ test('PostgreSQL import, simultaneous tills, retry, rollback and recovery', {
     }
     assert.deepEqual(await Promise.all([north.read(), south.read()]), beforeAgeing);
     assert.deepEqual(await repository.read(), defaultSnapshot);
+  });
+
+  await t.test('reconciles both CSV opening previews through the native importer and bills a reference sale', async t => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'khatastock-csv-import-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const root = path.join(__dirname, '..');
+    const key = randomBytes(32).toString('hex');
+    const hash = createHash('sha256').update(key).digest();
+    const accounts = new Map([['opening-manager', {
+      staff: { id: 'opening-manager', role: 'manager', storeIds: ['source-a', 'source-b'] }, hash
+    }]]);
+    const request = await listen(repository, t, accounts);
+    const login = await request('/api/staff/session', { id: 'opening-manager', key });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+
+    for (const source of ['source-a', 'source-b']) {
+      const sourceDir = path.join(root, 'fixtures/opening-v1', source);
+      const inputs = await Promise.all(openingFiles.map(file => readFile(path.join(sourceDir, file))));
+      const cli = (...args) => promisify(execFile)(process.execPath, args, {
+        cwd: root, env: { ...process.env, KHATASTOCK_DATABASE_URL: url.href, KHATASTOCK_STORE_ID: source }
+      }).then(({ stdout }) => stdout);
+      const report = JSON.parse(await cli('scripts/import-preview.js', sourceDir));
+      const json = await cli('scripts/import-preview.js', sourceDir, '--snapshot');
+      const file = path.join(directory, source + '.json');
+      await writeFile(file, json);
+      const expected = JSON.parse(json);
+      const imported = JSON.parse(await cli('scripts/database.js', 'import', file));
+      assert.deepEqual(imported, reconcile(expected));
+      const store = createRepository(tillB, source);
+      history.seed(expected);
+      assert.deepEqual(await store.read(), expected);
+      const verified = JSON.parse(await cli('scripts/database.js', 'verify'));
+      assert.equal(verified.counts.products, report.totals.products);
+      assert.equal(verified.counts.customers, report.totals.customers);
+      assert.deepEqual(verified.history.stock, report.stock.map(({ id, onHand, held, sellable }) => ({ id, onHand, held, sellable })));
+      assert.deepEqual(verified.history.accounts, report.khata.map(({ id, balancePaise }) => ({ id, balancePaise })));
+      assert.deepEqual(verified.history.accounts.map(row => row.balancePaise), [12525, -5005]);
+      assert.deepEqual(verified.history.stock.map(row => [row.onHand, row.held, row.sellable]), [[3, 2, 1], [12, 0, 12]]);
+      assert.deepEqual(verified.history.stock.reduce((totals, row) => [
+        totals[0] + row.onHand, totals[1] + row.held, totals[2] + row.sellable
+      ], [0, 0, 0]), [report.totals.onHand, report.totals.held, report.totals.sellable]);
+      const balances = verified.history.accounts.map(row => row.balancePaise);
+      assert.equal(balances.filter(balance => balance > 0).reduce((sum, balance) => sum + balance, 0), report.totals.duePaise);
+      assert.equal(-balances.filter(balance => balance < 0).reduce((sum, balance) => sum + balance, 0), report.totals.creditPaise);
+      assert.equal(balances.reduce((sum, balance) => sum + balance, 0), report.totals.netPaise);
+      await assert.rejects(cli('scripts/database.js', 'import', file), /already initialized/);
+      assert.deepEqual(await store.read(), expected);
+
+      const response = await request('/api/orders', {
+        items: [{ id: 10, qty: 1 }], customerId: 101, paymentMode: 'khata'
+      }, 'opening-reference-sale', cookie, source);
+      assert.equal(response.status, 201);
+      const sale = await response.json();
+      assert.equal(sale.total, 105);
+      const invoice = await request('/orders/' + sale.id + '/invoice', null, null, cookie, source);
+      assert.equal(invoice.status, 200);
+      assert.match(await invoice.text(), /Pilot rice, 1 kg/);
+      const after = await store.read();
+      assert.deepEqual(history.verify(after).stock[0], { id: 10, onHand: 2, held: 2, sellable: 0 });
+      assert.deepEqual(history.verify(after).accounts.map(row => row.balancePaise), [23025, -5005]);
+      assert.deepEqual(await Promise.all(openingFiles.map(file => readFile(path.join(sourceDir, file)))), inputs);
+    }
   });
 });
