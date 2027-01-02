@@ -1,0 +1,3 @@
+type,balance_basis,opening_balance_inr,credit_limit_inr,name,customer_id
+Wholesale,opening_only,-50.05,1000,Pilot Account B,202
+,opening_only,125.25,500,Pilot Account A,101

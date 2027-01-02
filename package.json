@@ -13,6 +13,7 @@
     "test": "node --test \"test/*.test.js\"",
     "init:local": "node -e \"console.log(require('./lib/store').initialize() ? 'Created data/db.json' : 'data/db.json already exists')\"",
     "db:migrate": "node scripts/database.js migrate",
+    "db:preview": "node scripts/import-preview.js",
     "db:import": "node scripts/database.js import",
     "db:backup": "node scripts/database.js backup",
     "db:verify": "node scripts/database.js verify"
